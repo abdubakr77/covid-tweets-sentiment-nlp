@@ -5,6 +5,7 @@ seaborn
 wordcloud
 scikit-learn
 nltk
+wordsegment
 gensim
 torch
 transformers

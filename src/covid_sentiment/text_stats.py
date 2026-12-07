@@ -40,6 +40,19 @@ TIME_REMOVE_RE = r"(?i)(?:\bat\s+)?" + _TIME
 # letter, digit, apostrophe, "&" or "-", so it is never a piece of a longer word or of "Q&A".
 SPACED_RUN_RE = r"(?<![\w'&-])[A-Za-z](?:(?:\s{2,6}|[ -])[A-Za-z]){2,}(?![\w'&-])"
 
+# A contraction whose apostrophe became a space: "don t", "I m", "it s", "you re", "we ll", "I d".
+# Each ending only after the words it can follow, so "U S" or "vitamin d" are not touched.
+_CONTRACTIONS = {
+    "t": r"don|can|won|isn|aren|doesn|didn|wasn|weren|couldn|shouldn|wouldn|haven|hasn|hadn|ain|mustn|needn|gov",
+    "s": r"[a-z]{2,}",
+    "m": r"i",
+    "re": r"you|we|they|who|what",
+    "ve": r"i|you|we|they|who|would|could|should|might|must",
+    "ll": r"i|you|he|she|it|we|they|that|there|who|what",
+    "d": r"i|you|he|she|we|they|who|that|there",
+}
+LOST_APOSTROPHE_RE = r"(?i)\b(?:" + "|".join(f"(?:{words}) {end}" for end, words in _CONTRACTIONS.items()) + r")\b"
+
 QUESTION_RUN_RE = r"\?{2,}"
 EXCLAIM_RE = r"!+"
 DOTS_RE = r"\.{2,}"
@@ -160,6 +173,11 @@ def spaced_words(text, known_words):
     """Words written letter by letter in the tweet: 'HAPPY M O N D A Y Friends' -> ['monday']."""
     found = (spaced_word(run, known_words) for run in spaced_runs(text))
     return [w for w in found if w]
+
+
+def lost_apostrophes(text):
+    """Contractions that lost their apostrophe: "I m sure it s fine" -> ['I m', 'it s']."""
+    return re.findall(LOST_APOSTROPHE_RE, plain_text(text))
 
 
 def find_symbols(text):

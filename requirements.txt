@@ -6,6 +6,7 @@ wordcloud
 scikit-learn
 nltk
 wordsegment
+geonamescache
 gensim
 torch
 transformers

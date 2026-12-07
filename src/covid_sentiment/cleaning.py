@@ -11,6 +11,7 @@ from . import hashtags
 from . import text_stats as ts
 
 USER_TOKEN = "USER"
+LINK_TOKEN = "LINK"
 SYMBOLS_RE = "[" + re.escape("".join(sorted(ts.SYMBOLS))) + "]"
 
 # Non-ASCII characters with a fixed replacement. Everything else that is not a letter becomes a space.
@@ -40,9 +41,13 @@ def replace_line_breaks(text):
     return re.sub(ts.LINE_BREAK_RE, " ", text)
 
 
-def remove_urls(text):
-    """URLs with a 'via' before them, and a 'via' left at the end of the tweet."""
-    text = re.sub(ts.URL_REMOVE_RE, " ", text)
+def replace_urls(text):
+    """A URL becomes LINK (with a 'via' before it removed), and a 'via' left at the end of the tweet is removed.
+
+    'LINK' written by the user becomes 'link' first, so the token LINK always means a URL.
+    """
+    text = re.sub(r"\bLINK\b", "link", text)
+    text = re.sub(ts.URL_REMOVE_RE, " " + LINK_TOKEN + " ", text)
     return re.sub(ts.VIA_END_RE, " ", text)
 
 
@@ -102,7 +107,8 @@ def split_hashtags(text):
 
 
 def lowercase(text):
-    return text.lower()
+    """Every word in small letters, except the LINK token."""
+    return re.sub(r"\S+", lambda m: m.group() if m.group() == LINK_TOKEN else m.group().lower(), text)
 
 
 def replace_mentions(text):
@@ -151,7 +157,7 @@ def squeeze_spaces(text):
 
 STEPS = [
     replace_line_breaks,
-    remove_urls,
+    replace_urls,
     remove_html,
     fix_broken,
     restore_apostrophes,

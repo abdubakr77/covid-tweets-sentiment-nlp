@@ -40,13 +40,15 @@ DOTS_RE = r"\.{2,}"
 
 SYMBOLS = set(string.punctuation) # !"#$%&'()*+,-./:;<=>?@[\]^_`{|}~
 
-# The only non-ASCII characters that are kept, written as plain ASCII.
-# Every other non-ASCII character (é, ü, ñ, ç, £, €, curly double quotes ...) is removed.
+# Non-ASCII characters with a fixed ASCII replacement.
 TO_ASCII = {
-    chr(0x2018): "'", chr(0x2019): "'",   # single quotes
-    chr(0x2013): "-", chr(0x2014): "-",   # dashes
-    chr(0x2022): " ",                     # bullet
-    chr(0xA0): " ",                       # non-breaking space
+    chr(0x2018): "'", chr(0x2019): "'",     # single quotes
+    chr(0x2013): "-", chr(0x2014): "-",     # dashes
+    chr(0x2026): "...",                     # ellipsis
+    chr(0x2022): " ", chr(0xB7): " ",       # bullet, middle dot
+    chr(0xA0): " ",                         # non-breaking space
+    chr(0xAD): "",                          # soft hyphen (invisible, inside a word)
+    chr(0xDF): "ss", chr(0xE6): "ae", chr(0xF8): "o", chr(0xD8): "O", chr(0xF0): "d",
 }
 
 
@@ -59,21 +61,54 @@ def broken_char(piece):
 
 
 def ascii_char(ch):
-    """What is left of a character: ASCII stays, characters in TO_ASCII become ASCII, anything else ''."""
+    """The ASCII left of a character.
+
+    ASCII stays, characters in TO_ASCII are replaced, a letter loses its accent (é -> e, ü -> u, ñ -> n),
+    anything else (curly double quotes, £, €, ™ ...) becomes a space.
+    """
+    if ch.isascii():
+        return ch
     if ch in TO_ASCII:
         return TO_ASCII[ch]
-    return ch if ch.isascii() else ""
+    base = "".join(c for c in unicodedata.normalize("NFKD", ch) if c.isascii())
+    return base if ch.isalpha() and base else " "
+
+
+def fix_broken(text):
+    """Every broken piece and every other non-ASCII character becomes its ASCII: 'cafÃ©' -> 'cafe', 'weÂ\\x92ve' -> "we've"."""
+    text = re.sub(BROKEN_RE, lambda m: broken_char(m.group()), text)
+    text = re.sub(r"[\x80-\x9f]", lambda m: bytes([ord(m.group())]).decode("cp1252", errors="replace"), text)
+    return "".join(ascii_char(ch) for ch in text)
 
 
 def broken_char_name(piece):
-    """Name of the character a broken piece stands for, and what is left of it.
+    """Name of the character a broken piece stands for, and the ASCII left of it.
 
-    'Â\\x92' -> "right single quotation mark -> \"'\"", 'Ã©' -> 'latin small letter e with acute (removed)'.
+    'Â\\x92' -> "right single quotation mark -> '", 'Ã©' -> 'latin small letter e with acute -> e'.
     """
     ch = broken_char(piece)
     name = unicodedata.name(ch, "unknown").lower()
     left = ascii_char(ch)
-    return f"{name} -> {left!r}" if left else f"{name} (removed)"
+    return f"{name} -> " + {" ": "space", "": "nothing"}.get(left, left)
+
+
+def show_char(text):
+    """Control and invisible characters written as escapes, so 'Â' + chr(0x94) prints as Â\\x94."""
+    return re.sub(r"[\x00-\x1f\x7f-\xa0\xad]", lambda m: repr(m.group())[1:-1], text)
+
+
+def show_context(text, piece, n=3, width=25):
+    """Print n places where a broken piece appears, with `width` characters around it, before and after fixing."""
+    shown = 0
+    for i, tweet in text.items():
+        for m in re.finditer(re.escape(piece), tweet):
+            around = tweet[max(0, m.start() - width): m.end() + width]
+            print(f"[{i}] {show_char(around)!s:<{2 * width + 12}}  ->  {_visible(fix_broken(around))}")
+            shown += 1
+            break
+        if shown == n:
+            break
+    print()
 
 
 def plain_text(text):
@@ -85,6 +120,13 @@ def plain_text(text):
     for pattern in (URL_RE, HTML_ENTITY_RE, LONELY_AMP_RE, MENTION_RE, HASHTAG_RE):
         text = re.sub(pattern, " ", text)
     return text
+
+
+def words(text, stop_words=()):
+    """Lowercase words of a tweet (2+ letters, "don't" kept whole), without URLs, HTML, mentions,
+    hashtags and stop words. Broken characters are fixed first, so "weÂ\\x92ve" is "we've"."""
+    found = re.findall(r"[a-z][a-z']*[a-z]", fix_broken(plain_text(text)).lower())
+    return [w for w in found if w not in stop_words]
 
 
 def find_symbols(text):
@@ -118,8 +160,7 @@ def count_upper_words(text):
 
 def _visible(text):
     """One line for printing: control characters and line breaks are shown as \\x92, \\r, \\n."""
-    text = re.sub(r"[\x00-\x1f\x7f-\x9f]", lambda m: repr(m.group())[1:-1], text)
-    return re.sub(r"\s+", " ", text).strip()
+    return re.sub(r"\s+", " ", show_char(text)).strip()
 
 
 def show_changes(before, after, n=3, only=None):

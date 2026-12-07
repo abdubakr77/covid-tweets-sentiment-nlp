@@ -31,10 +31,8 @@ def remove_html(text):
 
 
 def fix_broken(text):
-    """'Â\\x92' -> "'", 'Â\\x96' -> '-'. Every other non-ASCII character (é, ü, £, curly double quotes ...) is removed."""
-    text = re.sub(ts.BROKEN_RE, lambda m: ts.broken_char(m.group()), text)
-    text = re.sub(r"[\x80-\x9f]", lambda m: bytes([ord(m.group())]).decode("cp1252", errors="replace"), text)
-    return "".join(ts.ascii_char(ch) or " " for ch in text)
+    """'Â\\x92' -> "'", 'Â\\x96' -> '-', 'cafÃ©' -> 'cafe'. Other non-ASCII characters (£, curly double quotes ...) become a space."""
+    return ts.fix_broken(text)
 
 
 def split_hashtags(text):

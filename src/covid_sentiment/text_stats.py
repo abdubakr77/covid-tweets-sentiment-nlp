@@ -232,8 +232,27 @@ def show_changes(before, after, n=3, only=None, random=False, seed=None, index=N
         print()
 
 
-def show_examples(text, mask, n=3):
-    """Print n tweets where mask is True."""
-    for i in text.index[mask][:n]:
+def show_examples(text, mask=None, n=3, random=False, seed=None, index=None):
+    """Print tweets where mask is True.
+
+    n: how many tweets. By default the first n tweets where mask is True are shown.
+    random: pick n of them at random, from anywhere in the data (a new pick on every run, unless a seed is given).
+    index: one index or a list of indexes to show exactly those tweets (mask, n and random are not used).
+        An index that is not in the data is reported, and one where mask is False is shown with a note.
+    """
+    if index is not None:
+        for i in (index if isinstance(index, (list, tuple, range)) else [index]):
+            if i not in text.index:
+                print(f"[{i}] not in the data")
+            elif mask is not None and not mask[i]:
+                print(f"[{i}] (pattern not found) {_visible(text[i])}")
+            else:
+                print(f"[{i}] {_visible(text[i])}")
+        print()
+        return
+    picked = text.index if mask is None else text.index[mask]
+    if random:
+        picked = picked.to_series().sample(min(n, len(picked)), random_state=seed).index
+    for i in picked[:n]:
         print(f"[{i}] {_visible(text[i])}")
     print()

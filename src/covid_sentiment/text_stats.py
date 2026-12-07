@@ -34,6 +34,11 @@ _TIME = r"\b\d{1,2}:\d{2}(?::\d{2})?(?:\s?[ap]\.?m\b\.?)?"
 TIME_RE = r"(?i)" + _TIME
 TIME_REMOVE_RE = r"(?i)(?:\bat\s+)?" + _TIME
 
+# Letters written one by one: "M O N D A Y", "C-O-R-O-N-A", "B E \r\n C A R E F U L". The letters of a word
+# are joined by one space or a "-", two words by 2+ spaces or a line break. A run does not touch another
+# letter, digit, apostrophe or "-", so it is never a piece of a longer word.
+SPACED_RUN_RE = r"(?<![\w'-])[A-Za-z](?:(?:\s{2,6}|[ -])[A-Za-z]){2,}(?![\w'-])"
+
 QUESTION_RUN_RE = r"\?{2,}"
 EXCLAIM_RE = r"!+"
 DOTS_RE = r"\.{2,}"
@@ -107,6 +112,48 @@ def words(text, stop_words=()):
     text = decode_broken(plain_text(text)).lower().replace("’", "'")
     found = re.findall(r"[^\W\d_](?:[^\W\d_]|')*[^\W\d_]", text)
     return [w for w in found if w not in stop_words]
+
+
+def spaced_runs(text):
+    """Runs of 3+ single letters in the tweet (URLs, mentions and hashtags left out): 'H A P P Y', 'I m a'."""
+    return re.findall(SPACED_RUN_RE, decode_broken(plain_text(text)))
+
+
+def spaced_word(run, known_words):
+    """The word(s) a run of single letters spells, or None when the run is ordinary text.
+
+    'M O N D A Y' -> 'monday', 'B E \\n C A R E F U L' -> 'be careful', 'at our local H E B' -> 'heb'.
+    Single letters next to each other can be normal text: 'I m a' (I'm a, apostrophe lost),
+    'N Y a' (NY, a), 'P s I' (P.S. I), 'u r a' (you are a). So:
+    1. a letter at an end whose case is not the case of its neighbour is its own word and is
+       dropped ('I m a' -> 'm a', 'x H E B' -> 'H E B');
+    2. what is left must be 3+ letters, all capitals or all small letters;
+    3. every word of 2+ letters, joined back, must be a known word ('u r a' -> 'ura' is not).
+    """
+    parts = re.split(r"(\s{2,}|[ -])", run)
+    letters, seps = parts[0::2], parts[1::2]             # seps[i] sits between letters[i] and letters[i + 1]
+    while len(letters) > 1 and letters[0].isupper() != letters[1].isupper():
+        letters, seps = letters[1:], seps[1:]
+    while len(letters) > 1 and letters[-1].isupper() != letters[-2].isupper():
+        letters, seps = letters[:-1], seps[:-1]
+    if len(letters) < 3 or len({ch.isupper() for ch in letters}) > 1:
+        return None
+    words = [letters[0]]
+    for sep, ch in zip(seps, letters[1:]):
+        if len(sep) > 1:
+            words.append(ch)
+        else:
+            words[-1] += ch
+    words = [w.lower() for w in words]
+    if all(w in known_words for w in words if len(w) > 1):
+        return " ".join(words)
+    return None
+
+
+def spaced_words(text, known_words):
+    """Words written letter by letter in the tweet: 'HAPPY M O N D A Y Friends' -> ['monday']."""
+    found = (spaced_word(run, known_words) for run in spaced_runs(text))
+    return [w for w in found if w]
 
 
 def find_symbols(text):

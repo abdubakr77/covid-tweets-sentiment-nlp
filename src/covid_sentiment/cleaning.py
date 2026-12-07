@@ -90,6 +90,11 @@ def fix_spaced_letters(text):
                   lambda m: m.group() if "-" in m.group() else ts.join_spaced(m.group(), hashtags.KNOWN_WORDS), text)
 
 
+def shorten_stretched(text):
+    """A stretched word becomes the word it stands for: 'sooo' -> 'so', 'goooood' -> 'good'. BBB and zzz are kept."""
+    return re.sub(ts.STRETCHED_RE, lambda m: ts.shorten_word(m.group(), hashtags.ENGLISH_RANK), text)
+
+
 def split_hashtags(text):
     """'#StayHomeSaveLives' -> 'stay home save lives', a 'via' before the hashtag is removed."""
     return re.sub(ts.HASHTAG_WITH_VIA_RE,
@@ -151,6 +156,7 @@ STEPS = [
     fix_broken,
     restore_apostrophes,
     fix_spaced_letters,
+    shorten_stretched,
     split_hashtags,
     lowercase,
     replace_mentions,

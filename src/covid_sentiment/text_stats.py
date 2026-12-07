@@ -143,12 +143,37 @@ def _visible(text):
     return re.sub(r"\s+", " ", show_char(text)).strip()
 
 
-def show_changes(before, after, n=3, only=None):
-    """Print n tweets that changed between two versions of the text."""
+def show_changes(before, after, n=3, only=None, random=False, seed=None, index=None):
+    """Print tweets that changed between two versions of the text.
+
+    n: how many tweets. By default the first n changed tweets are shown.
+    only: boolean Series, pick only among the tweets where it is True.
+    random: pick n changed tweets at random, from anywhere in the data (a new pick on every run,
+        unless a seed is given).
+    index: one index or a list of indexes to show exactly those tweets (n, only and random are not
+        used). Each one is reported as not in the data, not changed, or shown before and after.
+    """
+    if index is not None:
+        for i in (index if isinstance(index, (list, tuple, range)) else [index]):
+            if i not in before.index:
+                print(f"[{i}] not in the data")
+            elif before[i] == after[i]:
+                print(f"[{i}] not changed: {_visible(before[i])}")
+            else:
+                print(f"[{i}] before: {_visible(before[i])}")
+                print(f"[{i}] after : {_visible(after[i])}")
+            print()
+        return
     changed = before != after
     if only is not None:
         changed &= only
-    for i in before.index[changed][:n]:
+    picked = before.index[changed]
+    if len(picked) == 0:
+        print("No tweet changed.\n")
+        return
+    if random:
+        picked = picked.to_series().sample(min(n, len(picked)), random_state=seed).index
+    for i in picked[:n]:
         print(f"[{i}] before: {_visible(before[i])}")
         print(f"[{i}] after : {_visible(after[i])}")
         print()

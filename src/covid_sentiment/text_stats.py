@@ -1,4 +1,5 @@
 """Patterns and counting helpers used to explore the tweets."""
+import html
 import re
 import string
 import unicodedata
@@ -36,8 +37,8 @@ TIME_REMOVE_RE = r"(?i)(?:\bat\s+)?" + _TIME
 
 # Letters written one by one: "M O N D A Y", "C-O-R-O-N-A", "B E \r\n C A R E F U L". The letters of a word
 # are joined by one space or a "-", two words by 2+ spaces or a line break. A run does not touch another
-# letter, digit, apostrophe or "-", so it is never a piece of a longer word.
-SPACED_RUN_RE = r"(?<![\w'-])[A-Za-z](?:(?:\s{2,6}|[ -])[A-Za-z]){2,}(?![\w'-])"
+# letter, digit, apostrophe, "&" or "-", so it is never a piece of a longer word or of "Q&A".
+SPACED_RUN_RE = r"(?<![\w'&-])[A-Za-z](?:(?:\s{2,6}|[ -])[A-Za-z]){2,}(?![\w'&-])"
 
 QUESTION_RUN_RE = r"\?{2,}"
 EXCLAIM_RE = r"!+"
@@ -115,8 +116,11 @@ def words(text, stop_words=()):
 
 
 def spaced_runs(text):
-    """Runs of 3+ single letters in the tweet (URLs, mentions and hashtags left out): 'H A P P Y', 'I m a'."""
-    return re.findall(SPACED_RUN_RE, decode_broken(plain_text(text)))
+    """Runs of 3+ single letters in the tweet (URLs, mentions and hashtags left out): 'H A P P Y', 'I m a'.
+
+    HTML entities are decoded first, so 'Q&amp;A' is 'Q&A' and not 'Q   A' (a gap read as two words).
+    """
+    return re.findall(SPACED_RUN_RE, plain_text(html.unescape(decode_broken(text))))
 
 
 def spaced_word(run, known_words):

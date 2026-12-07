@@ -1,5 +1,6 @@
 """Patterns and counting helpers used to explore the tweets."""
 import html
+import itertools
 import re
 import string
 import unicodedata
@@ -52,6 +53,9 @@ _CONTRACTIONS = {
     "d": r"i|you|he|she|we|they|who|that|there",
 }
 LOST_APOSTROPHE_RE = r"(?i)\b(?:" + "|".join(f"(?:{words}) {end}" for end, words in _CONTRACTIONS.items()) + r")\b"
+
+# A letter written 3+ times in a row: "sooo", "pleaseeee", "waaaay". Not inside a mention or hashtag.
+STRETCHED_RE = r"(?<![\w@#'])[A-Za-z]*([A-Za-z])\1{2,}[A-Za-z]*(?![\w'])"
 
 QUESTION_RUN_RE = r"\?{2,}"
 EXCLAIM_RE = r"!+"
@@ -178,6 +182,32 @@ def spaced_words(text, known_words):
 def lost_apostrophes(text):
     """Contractions that lost their apostrophe: "I m sure it s fine" -> ['I m', 'it s']."""
     return re.findall(LOST_APOSTROPHE_RE, plain_text(text))
+
+
+def stretched_words(text):
+    """Words with a letter written 3+ times in a row: 'sooo goooood' -> ['sooo', 'goooood']."""
+    return [m.group() for m in re.finditer(STRETCHED_RE, decode_broken(plain_text(text)))]
+
+
+def shorten_word(word, rank):
+    """The word a stretched word stands for: 'sooo' -> 'so', 'goooood' -> 'good', 'pleaseeee' -> 'please'.
+
+    Every letter written 3+ times is tried twice and once ('sooo' -> 'soo', 'so'). Of these and the word
+    itself, the most common English word wins (rank: word -> position by frequency, 0 is the most common).
+    When none is a word, each stretched letter is written twice ('bruhhh' -> 'bruhh').
+    Kept as they are: words in capitals of up to 5 letters, which are abbreviations (BBB, ACCC),
+    and words of a single repeated letter (zzz, xxx).
+    """
+    low = word.lower()
+    if (word.isupper() and len(word) <= 5) or len(set(low)) == 1:
+        return word
+    runs = re.findall(r"(([a-z])\2*)", low)
+    options = [[r] if len(r) < 3 else [ch * 2, ch] for r, ch in runs]
+    candidates = {"".join(c) for c in itertools.product(*options)} | {low}
+    known = [c for c in candidates if len(c) > 1 and c in rank]
+    if known:
+        return min(known, key=rank.get)
+    return "".join(r if len(r) < 3 else ch * 2 for r, ch in runs)
 
 
 def find_symbols(text):

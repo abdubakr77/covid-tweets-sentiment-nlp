@@ -22,7 +22,9 @@ _ABBREVIATION_RE = r"[A-Z]{2,4}|[A-Z]{2,}s"
 _BY_FREQUENCY = sorted(wordsegment.UNIGRAMS, key=wordsegment.UNIGRAMS.get, reverse=True)
 KNOWN_WORDS = set(_BY_FREQUENCY[:50_000])
 KNOWN_SHORT_WORDS = set(_BY_FREQUENCY[:5_000])
-
+# Position of the 50,000 most common English words (0 is the most common), before any tweet word is
+# added. Used to find the word a stretched word stands for ("sooo" -> "so").
+ENGLISH_RANK = {word: i for i, word in enumerate(_BY_FREQUENCY[:50_000])}
 
 
 def _is_word(piece):

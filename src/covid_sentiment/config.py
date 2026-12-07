@@ -2,9 +2,8 @@ import os
 
 ROOT_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
-DATA_DIR = os.path.join(ROOT_DIR, "data")
-RAW_DIR = os.path.join(DATA_DIR, "raw")
-PROCESSED_DIR = os.path.join(DATA_DIR, "processed")
+RAW_DIR = os.path.join(ROOT_DIR, "data", "raw")
+PROCESSED_DIR = os.path.join(ROOT_DIR, "data", "processed")
 MODELS_DIR = os.path.join(ROOT_DIR, "models")
 FIGURES_DIR = os.path.join(ROOT_DIR, "results", "figures")
 METRICS_DIR = os.path.join(ROOT_DIR, "results", "metrics")
@@ -12,6 +11,9 @@ METRICS_DIR = os.path.join(ROOT_DIR, "results", "metrics")
 TRAIN_FILE = os.path.join(RAW_DIR, "Corona_NLP_train.csv")
 TEST_FILE = os.path.join(RAW_DIR, "Corona_NLP_test.csv")
 ENCODING = "latin-1"
+# Broken pieces in the text are UTF-8 bytes that were read as latin-1
+DECODING = "utf-8"
+DECODING = "utf-8"
 
 TEXT_COL = "OriginalTweet"
 

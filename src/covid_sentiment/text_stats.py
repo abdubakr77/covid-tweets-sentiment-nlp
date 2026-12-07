@@ -2,6 +2,7 @@
 import re
 import string
 import unicodedata
+from . import config
 
 # Patterns that contain letters start with (?i) so "via", "Via" and "VIA" all match.
 _VIA = r"(?:\bvia\b\s*:?\s*)?"
@@ -37,20 +38,42 @@ QUESTION_RUN_RE = r"\?{2,}"
 EXCLAIM_RE = r"!+"
 DOTS_RE = r"\.{2,}"
 
-SYMBOLS = set(string.punctuation)
+SYMBOLS = set(string.punctuation) # !"#$%&'()*+,-./:;<=>?@[\]^_`{|}~
+
+# The only non-ASCII characters that are kept, written as plain ASCII.
+# Every other non-ASCII character (é, ü, ñ, ç, £, €, curly double quotes ...) is removed.
+TO_ASCII = {
+    chr(0x2018): "'", chr(0x2019): "'",   # single quotes
+    chr(0x2013): "-", chr(0x2014): "-",   # dashes
+    chr(0x2022): " ",                     # bullet
+    chr(0xA0): " ",                       # non-breaking space
+}
 
 
 def broken_char(piece):
     """The character a broken piece stands for: 'Â\\x92' -> right single quotation mark, 'Ã©' -> 'é'."""
-    ch = piece.encode("latin-1").decode("utf-8")
+    ch = piece.encode(config.ENCODING).decode(config.DECODING)
     if "\x80" <= ch <= "\x9f":
         ch = bytes([ord(ch)]).decode("cp1252", errors="replace")
     return ch
 
 
+def ascii_char(ch):
+    """What is left of a character: ASCII stays, characters in TO_ASCII become ASCII, anything else ''."""
+    if ch in TO_ASCII:
+        return TO_ASCII[ch]
+    return ch if ch.isascii() else ""
+
+
 def broken_char_name(piece):
-    """Unicode name of the character a broken piece stands for, e.g. 'right single quotation mark'."""
-    return unicodedata.name(broken_char(piece), "unknown").lower()
+    """Name of the character a broken piece stands for, and what is left of it.
+
+    'Â\\x92' -> "right single quotation mark -> \"'\"", 'Ã©' -> 'latin small letter e with acute (removed)'.
+    """
+    ch = broken_char(piece)
+    name = unicodedata.name(ch, "unknown").lower()
+    left = ascii_char(ch)
+    return f"{name} -> {left!r}" if left else f"{name} (removed)"
 
 
 def plain_text(text):

@@ -57,6 +57,11 @@ def fix_broken(text):
     return "".join(_ascii_char(ch) for ch in ts.decode_broken(text))
 
 
+def restore_apostrophes(text):
+    """A contraction whose apostrophe became a space gets it back: 'don t' -> "don't", 'I m' -> "I'm", 'it s' -> "it's"."""
+    return re.sub(ts.LOST_APOSTROPHE_RE, lambda m: "'".join(m.group().rsplit(" ", 1)), text)
+
+
 def split_hashtags(text):
     """'#StayHomeSaveLives' -> 'stay home save lives', a 'via' before the hashtag is removed."""
     return re.sub(ts.HASHTAG_WITH_VIA_RE,
@@ -116,6 +121,7 @@ STEPS = [
     remove_urls,
     remove_html,
     fix_broken,
+    restore_apostrophes,
     split_hashtags,
     lowercase,
     replace_mentions,

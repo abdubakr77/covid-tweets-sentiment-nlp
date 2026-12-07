@@ -118,9 +118,11 @@ def words(text, stop_words=()):
 def spaced_runs(text):
     """Runs of 3+ single letters in the tweet (URLs, mentions and hashtags left out): 'H A P P Y', 'I m a'.
 
-    HTML entities are decoded first, so 'Q&amp;A' is 'Q&A' and not 'Q   A' (a gap read as two words).
+    HTML entities and a lonely 'amp' are turned into '&' first, so 'Q&amp;A' and 'Q amp A' are 'Q&A',
+    and not 'Q   A' (a gap read as two words).
     """
-    return re.findall(SPACED_RUN_RE, plain_text(html.unescape(decode_broken(text))))
+    text = re.sub(LONELY_AMP_RE, "&", html.unescape(decode_broken(text)))
+    return re.findall(SPACED_RUN_RE, plain_text(text))
 
 
 def spaced_word(run, known_words):

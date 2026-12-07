@@ -68,8 +68,12 @@ def broken_char_name(piece):
 
 
 def show_char(text):
-    """Control and invisible characters written as escapes, so 'Â' + chr(0x94) prints as Â\\x94."""
-    return re.sub(r"[\x00-\x1f\x7f-\xa0\xad]", lambda m: repr(m.group())[1:-1], text)
+    """Control and invisible characters written as escapes, so 'Â' + chr(0x94) prints as Â\\x94.
+
+    The en dash and em dash are written as \\u2013 and \\u2014 too, so they are not mistaken for '-'.
+    """
+    return re.sub(r"[\x00-\x1f\x7f-\xa0\xad\u2013\u2014]",
+                  lambda m: f"\\u{ord(m.group()):04x}" if m.group() > "\xff" else repr(m.group())[1:-1], text)
 
 
 def show_context(text, piece, n=3, width=25):

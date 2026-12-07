@@ -62,6 +62,34 @@ def restore_apostrophes(text):
     return re.sub(ts.LOST_APOSTROPHE_RE, lambda m: "'".join(m.group().rsplit(" ", 1)), text)
 
 
+# Single letters next to each other that are short forms, fixed by hand. All are from the training tweets.
+SPACED_FIXES = [
+    (r"\bd o n\s+t\b", "don't"),              # "so d o n   t panic"
+    (r"\bC-O-R-O-N-A\b", "CORONA"),           # letters joined by "-": the only one that is not an abbreviation
+    (r"\bQ\s+A\b", "Q and A"),                # "Q&A" that lost its "&"
+    (r"\bB C\s+D\b", "B C and D"),            # "plan B C&D"
+    (r"\bG T\b", "gin and tonic"),            # "without access to a G&T is unthinkable"
+    (r"\bI b n\b", "I been in"),              # "I b n stores people wearing gloves"
+    (r"\bu r\b", "you are"),                  # "if u r a healthy young person"
+    (r"\bN C s\b", "NC's"),                   # "N C s top consumer watchdog"
+    (r"\bP s\b", "PS"),                       # "wish me luck P s I dread"
+    (r"\bN Y\b", "NY"), (r"\bU S\b", "US"),   # "Scarsdale N Y", "a U S food bank"
+]
+
+
+def fix_spaced_letters(text):
+    """Words written letter by letter are joined back: 'M O N D A Y' -> 'MONDAY', 'B E  C A R E F U L' -> 'BE CAREFUL'.
+
+    The short forms in SPACED_FIXES are fixed by hand first. Then every run of single letters joined by
+    spaces that spells a known word is joined (text_stats.join_spaced). Abbreviations written with "-"
+    (H-E-B, y-o-y) are kept as they are.
+    """
+    for pattern, fix in SPACED_FIXES:
+        text = re.sub(pattern, fix, text)
+    return re.sub(ts.SPACED_RUN_RE,
+                  lambda m: m.group() if "-" in m.group() else ts.join_spaced(m.group(), hashtags.KNOWN_WORDS), text)
+
+
 def split_hashtags(text):
     """'#StayHomeSaveLives' -> 'stay home save lives', a 'via' before the hashtag is removed."""
     return re.sub(ts.HASHTAG_WITH_VIA_RE,
@@ -122,6 +150,7 @@ STEPS = [
     remove_html,
     fix_broken,
     restore_apostrophes,
+    fix_spaced_letters,
     split_hashtags,
     lowercase,
     replace_mentions,

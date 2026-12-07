@@ -1,0 +1,113 @@
+"""Tweet cleaning: one function per step, and clean_tweet() that runs them all in order.
+
+Hashtag splitting uses wordsegment. Before cleaning, teach it the words of the training
+tweets with hashtags.add_words(hashtags.tweet_vocabulary(...)), so the same vocabulary
+is used for train and test.
+"""
+import re
+
+from . import hashtags
+from . import text_stats as ts
+
+USER_TOKEN = "USER"
+SYMBOLS_RE = "[" + re.escape("".join(sorted(ts.SYMBOLS))) + "]"
+
+
+
+def replace_line_breaks(text):
+    return re.sub(ts.LINE_BREAK_RE, " ", text)
+
+
+def remove_urls(text):
+    """URLs with a 'via' before them, and a 'via' left at the end of the tweet."""
+    text = re.sub(ts.URL_REMOVE_RE, " ", text)
+    return re.sub(ts.VIA_END_RE, " ", text)
+
+
+def remove_html(text):
+    """&amp; &gt; &lt; ... and a lonely 'amp'."""
+    text = re.sub(ts.HTML_ENTITY_RE, " ", text)
+    return re.sub(ts.LONELY_AMP_RE, " ", text)
+
+
+def fix_broken(text):
+    """'Â\\x92' -> "'", 'Â\\x96' -> '-'. Every other non-ASCII character (é, ü, £, curly double quotes ...) is removed."""
+    text = re.sub(ts.BROKEN_RE, lambda m: ts.broken_char(m.group()), text)
+    text = re.sub(r"[\x80-\x9f]", lambda m: bytes([ord(m.group())]).decode("cp1252", errors="replace"), text)
+    return "".join(ts.ascii_char(ch) or " " for ch in text)
+
+
+def split_hashtags(text):
+    """'#StayHomeSaveLives' -> 'stay home save lives', a 'via' before the hashtag is removed."""
+    return re.sub(ts.HASHTAG_WITH_VIA_RE,
+                  lambda m: " " + hashtags.split_hashtag(m.group().split("#", 1)[1]) + " ", text)
+
+
+def lowercase(text):
+    return text.lower()
+
+
+def replace_mentions(text):
+    """'@BorisJohnson' -> 'USER', a 'via' before the mention is removed."""
+    return re.sub(ts.MENTION_REMOVE_RE, " " + USER_TOKEN + " ", text)
+
+
+def remove_times(text):
+    """'at 23:31', '6:00 p.m.'"""
+    return re.sub(ts.TIME_REMOVE_RE, " ", text)
+
+
+def remove_question_marks(text):
+    return text.replace("?", " ")
+
+
+def space_exclaims(text):
+    """'wow!!' -> 'wow !', so '!' is its own token."""
+    return re.sub(ts.EXCLAIM_RE, " ! ", text)
+
+
+def _keep_symbol(text, i, keep):
+    ch = text[i]
+    prev = text[i - 1] if i > 0 else ""
+    nxt = text[i + 1] if i + 1 < len(text) else ""
+    if ch in keep:
+        return True
+    if ch == "'":
+        return prev.isalpha() and nxt.isalpha()     # don't, it's
+    if ch == "-":
+        return prev.isalnum() and nxt.isalnum()     # covid-19, self-isolation
+    if ch in ".,":
+        return prev.isdigit() and nxt.isdigit()     # 2.5, 3,000
+    return False
+
+
+def remove_symbols(text, keep="!"):
+    """Every symbol becomes a space, except: ' between letters, - between letters/digits,
+    . and , between digits, and the symbols in `keep`. So 'public.will' -> 'public will'."""
+    return re.sub(SYMBOLS_RE, lambda m: m.group() if _keep_symbol(text, m.start(), keep) else " ", text)
+
+
+def squeeze_spaces(text):
+    return " ".join(text.split())
+
+
+STEPS = [
+    replace_line_breaks,
+    remove_urls,
+    remove_html,
+    fix_broken,
+    split_hashtags,
+    lowercase,
+    replace_mentions,
+    remove_times,
+    remove_question_marks,
+    space_exclaims,
+    remove_symbols,
+    squeeze_spaces,
+]
+
+
+def clean_tweet(text):
+    for step in STEPS:
+        text = step(text)
+    return text

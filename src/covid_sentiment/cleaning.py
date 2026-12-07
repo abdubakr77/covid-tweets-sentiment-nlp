@@ -13,16 +13,17 @@ from . import text_stats as ts
 USER_TOKEN = "USER"
 SYMBOLS_RE = "[" + re.escape("".join(sorted(ts.SYMBOLS))) + "]"
 
-# Non-ASCII characters with a fixed ASCII replacement.
+# Non-ASCII characters with a fixed replacement. Everything else that is not a letter becomes a space.
 TO_ASCII = {
-    chr(0x2018): "'", chr(0x2019): "'",     # single quotes
-    chr(0x2013): "-", chr(0x2014): "-",     # dashes
-    chr(0x2026): "...",                     # ellipsis
-    chr(0x2022): " ", chr(0xB7): " ",       # bullet, middle dot
-    chr(0xA0): " ",                         # non-breaking space
-    chr(0xAD): "",                          # soft hyphen (invisible, inside a word)
-    chr(0xDF): "ss", chr(0xE6): "ae", chr(0xF8): "o", chr(0xD8): "O", chr(0xF0): "d",
+    chr(0x2018): "'", chr(0x2019): "'",     # curly single quotes: "we’ve" -> "we've". A quote that is not
+                                            # inside a word ("‘war’") is removed later with the symbols
+    chr(0xAD): "",                          # soft hyphen: invisible, inside a word
+    chr(0xDF): "ss",                        # German: "heißt" -> "heisst"
+    chr(0xF8): "o", chr(0xD8): "O",         # Danish: "Brøndby" -> "Brondby"
+    chr(0xF0): "d",                         # Icelandic: "Góðaferð" -> "Godaferd"
 }
+# En and em dashes, "…", bullets and non-breaking spaces are not in TO_ASCII: they separate words and
+# carry no meaning, so they become a space. "æ" is left out too: its only use is a phonetic spelling.
 
 
 def _ascii_char(ch):
@@ -52,7 +53,7 @@ def remove_html(text):
 
 
 def fix_broken(text):
-    """'Â\\x92' -> "'", 'Â\\x96' -> '-', 'cafÃ©' -> 'cafe'. Other non-ASCII characters (£, curly double quotes ...) become a space."""
+    """'Â\\x92' -> "'", 'cafÃ©' -> 'cafe'. Dashes, '…' and other non-ASCII characters (£, curly double quotes ...) become a space."""
     return "".join(_ascii_char(ch) for ch in ts.decode_broken(text))
 
 

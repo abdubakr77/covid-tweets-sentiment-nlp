@@ -44,7 +44,7 @@ SPACED_RUN_RE = r"(?<![\w'&-])[A-Za-z](?:(?:\s{2,6}|[ -])[A-Za-z]){2,}(?![\w'&-]
 # Each ending only after the words it can follow, so "U S" or "vitamin d" are not touched.
 _CONTRACTIONS = {
     "t": r"don|can|won|isn|aren|doesn|didn|wasn|weren|couldn|shouldn|wouldn|haven|hasn|hadn|ain|mustn|needn|gov",
-    "s": r"[a-z]{2,}",
+    "s": r"(?!(?:the|to|of|and|in|on|for|at|is|as|or|an|by|from|with) s\b)[a-z]{2,}",   # "Joe s", not "the s"
     "m": r"i",
     "re": r"you|we|they|who|what",
     "ve": r"i|you|we|they|who|would|could|should|might|must",

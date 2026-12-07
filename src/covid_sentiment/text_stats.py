@@ -40,18 +40,6 @@ DOTS_RE = r"\.{2,}"
 
 SYMBOLS = set(string.punctuation) # !"#$%&'()*+,-./:;<=>?@[\]^_`{|}~
 
-# Non-ASCII characters with a fixed ASCII replacement.
-TO_ASCII = {
-    chr(0x2018): "'", chr(0x2019): "'",     # single quotes
-    chr(0x2013): "-", chr(0x2014): "-",     # dashes
-    chr(0x2026): "...",                     # ellipsis
-    chr(0x2022): " ", chr(0xB7): " ",       # bullet, middle dot
-    chr(0xA0): " ",                         # non-breaking space
-    chr(0xAD): "",                          # soft hyphen (invisible, inside a word)
-    chr(0xDF): "ss", chr(0xE6): "ae", chr(0xF8): "o", chr(0xD8): "O", chr(0xF0): "d",
-}
-
-
 def broken_char(piece):
     """The character a broken piece stands for: 'Â\\x92' -> right single quotation mark, 'Ã©' -> 'é'."""
     ch = piece.encode(config.ENCODING).decode(config.DECODING)
@@ -60,36 +48,23 @@ def broken_char(piece):
     return ch
 
 
-def ascii_char(ch):
-    """The ASCII left of a character.
+def decode_broken(text):
+    """Every broken piece becomes the real character it stands for: 'weÂ\\x92ve' -> 'we’ve', 'cafÃ©' -> 'café'.
 
-    ASCII stays, characters in TO_ASCII are replaced, a letter loses its accent (é -> e, ü -> u, ñ -> n),
-    anything else (curly double quotes, £, €, ™ ...) becomes a space.
+    Lone characters in \\x80-\\x9f (cp1252 read as latin-1) are decoded too. Nothing is removed or
+    turned into ASCII: the text is only shown the way it was written.
     """
-    if ch.isascii():
-        return ch
-    if ch in TO_ASCII:
-        return TO_ASCII[ch]
-    base = "".join(c for c in unicodedata.normalize("NFKD", ch) if c.isascii())
-    return base if ch.isalpha() and base else " "
-
-
-def fix_broken(text):
-    """Every broken piece and every other non-ASCII character becomes its ASCII: 'cafÃ©' -> 'cafe', 'weÂ\\x92ve' -> "we've"."""
     text = re.sub(BROKEN_RE, lambda m: broken_char(m.group()), text)
-    text = re.sub(r"[\x80-\x9f]", lambda m: bytes([ord(m.group())]).decode("cp1252", errors="replace"), text)
-    return "".join(ascii_char(ch) for ch in text)
+    return re.sub(r"[\x80-\x9f]", lambda m: bytes([ord(m.group())]).decode("cp1252", errors="replace"), text)
 
 
 def broken_char_name(piece):
-    """Name of the character a broken piece stands for, and the ASCII left of it.
+    """Name of the character a broken piece stands for, and the character itself.
 
-    'Â\\x92' -> "right single quotation mark -> '", 'Ã©' -> 'latin small letter e with acute -> e'.
+    'Â\\x92' -> 'right single quotation mark: ’', 'Â\\xa0' -> 'no-break space: \\xa0'.
     """
     ch = broken_char(piece)
-    name = unicodedata.name(ch, "unknown").lower()
-    left = ascii_char(ch)
-    return f"{name} -> " + {" ": "space", "": "nothing"}.get(left, left)
+    return f"{unicodedata.name(ch, 'unknown').lower()}: {show_char(ch)}"
 
 
 def show_char(text):
@@ -98,12 +73,12 @@ def show_char(text):
 
 
 def show_context(text, piece, n=3, width=25):
-    """Print n places where a broken piece appears, with `width` characters around it, before and after fixing."""
+    """Print n places where a broken piece appears, with `width` characters around it, broken and decoded."""
     shown = 0
     for i, tweet in text.items():
         for m in re.finditer(re.escape(piece), tweet):
             around = tweet[max(0, m.start() - width): m.end() + width]
-            print(f"[{i}] {show_char(around)!s:<{2 * width + 12}}  ->  {_visible(fix_broken(around))}")
+            print(f"[{i}] {show_char(around)!s:<{2 * width + 12}}  ->  {_visible(decode_broken(around))}")
             shown += 1
             break
         if shown == n:
@@ -123,9 +98,10 @@ def plain_text(text):
 
 
 def words(text, stop_words=()):
-    """Lowercase words of a tweet (2+ letters, "don't" kept whole), without URLs, HTML, mentions,
-    hashtags and stop words. Broken characters are fixed first, so "weÂ\\x92ve" is "we've"."""
-    found = re.findall(r"[a-z][a-z']*[a-z]", fix_broken(plain_text(text)).lower())
+    """Lowercase words of a tweet (2+ letters, "don't" kept whole, accents kept), without URLs, HTML,
+    mentions, hashtags and stop words. Broken pieces are decoded first, so "weÂ\\x92ve" is "we've"."""
+    text = decode_broken(plain_text(text)).lower().replace("’", "'")
+    found = re.findall(r"[^\W\d_](?:[^\W\d_]|')*[^\W\d_]", text)
     return [w for w in found if w not in stop_words]
 
 

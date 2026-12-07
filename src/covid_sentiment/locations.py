@@ -4,6 +4,7 @@
 "Worldwide" / "she/her" / "Planet Earth" -> None (not a place).
 """
 import re
+import unicodedata
 
 import geonamescache
 
@@ -23,7 +24,8 @@ US_STATE_CODES = set(_gc.get_us_states())
 
 def _key(text):
     """'São Paulo' -> 'sao paulo', 'U.S.A.' -> 'u s a'."""
-    return " ".join(re.findall(r"[a-z]+", text_stats.fix_broken(text).lower()))
+    text = unicodedata.normalize("NFKD", text_stats.decode_broken(text))
+    return " ".join(re.findall(r"[a-z]+", text.encode("ascii", "ignore").decode().lower()))
 
 
 # Names people write that are not the country's GeoNames name, and regions that tell the country.

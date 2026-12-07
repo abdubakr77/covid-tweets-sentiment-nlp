@@ -5,6 +5,7 @@ tweets with hashtags.add_words(hashtags.tweet_vocabulary(...)), so the same voca
 is used for train and test.
 """
 import re
+import unicodedata
 
 from . import hashtags
 from . import text_stats as ts
@@ -12,6 +13,26 @@ from . import text_stats as ts
 USER_TOKEN = "USER"
 SYMBOLS_RE = "[" + re.escape("".join(sorted(ts.SYMBOLS))) + "]"
 
+# Non-ASCII characters with a fixed ASCII replacement.
+TO_ASCII = {
+    chr(0x2018): "'", chr(0x2019): "'",     # single quotes
+    chr(0x2013): "-", chr(0x2014): "-",     # dashes
+    chr(0x2026): "...",                     # ellipsis
+    chr(0x2022): " ", chr(0xB7): " ",       # bullet, middle dot
+    chr(0xA0): " ",                         # non-breaking space
+    chr(0xAD): "",                          # soft hyphen (invisible, inside a word)
+    chr(0xDF): "ss", chr(0xE6): "ae", chr(0xF8): "o", chr(0xD8): "O", chr(0xF0): "d",
+}
+
+
+def _ascii_char(ch):
+    """ASCII stays, TO_ASCII is applied, a letter loses its accent (é -> e, ü -> u), anything else is a space."""
+    if ch.isascii():
+        return ch
+    if ch in TO_ASCII:
+        return TO_ASCII[ch]
+    base = "".join(c for c in unicodedata.normalize("NFKD", ch) if c.isascii())
+    return base if ch.isalpha() and base.isalpha() else " "
 
 
 def replace_line_breaks(text):
@@ -32,7 +53,7 @@ def remove_html(text):
 
 def fix_broken(text):
     """'Â\\x92' -> "'", 'Â\\x96' -> '-', 'cafÃ©' -> 'cafe'. Other non-ASCII characters (£, curly double quotes ...) become a space."""
-    return ts.fix_broken(text)
+    return "".join(_ascii_char(ch) for ch in ts.decode_broken(text))
 
 
 def split_hashtags(text):

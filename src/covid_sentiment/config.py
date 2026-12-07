@@ -13,7 +13,6 @@ TEST_FILE = os.path.join(RAW_DIR, "Corona_NLP_test.csv")
 ENCODING = "latin-1"
 # Broken pieces in the text are UTF-8 bytes that were read as latin-1
 DECODING = "utf-8"
-DECODING = "utf-8"
 
 TEXT_COL = "OriginalTweet"
 

@@ -32,6 +32,14 @@ ABUSIVE_WORDS = [
 ]
 ABUSIVE_RE = r"(?i)(?<!\w)(?:" + "|".join(ABUSIVE_WORDS) + r")(?!\w)"
 
+# Negation words, and the n't endings. In the raw text the apostrophe can be broken (isn, two odd
+# characters, t) or lost (don t, dont), so 1 to 3 odd characters or one space may stand between n and t.
+NEGATION_RE = (
+    r"(?i)\b(?:not|no|never|nothing|nobody|none|nor|neither|nowhere|cannot|without)\b"
+    r"|\b(?:do|does|did|is|are|was|were|has|have|had|could|would|should|must|need|ca|wo|ai)"
+    r"n(?:[^\sA-Za-z0-9]{1,3}| )?t\b"
+)
+
 
 def body(texts):
     """The text without links and mentions, so their letters and digits are not counted."""
@@ -65,4 +73,5 @@ def extract(texts):
     feats["n_covid"] = texts.str.count(COVID_RE)
     feats["n_trump"] = texts.str.count(TRUMP_RE)
     feats["n_abusive"] = texts.str.count(ABUSIVE_RE)
+    feats["n_negation"] = texts.str.count(NEGATION_RE)
     return feats

@@ -3,11 +3,14 @@ import os
 import matplotlib.dates as mdates
 import matplotlib.pyplot as plt
 import pandas as pd
+from sklearn.metrics import ConfusionMatrixDisplay
 from wordcloud import WordCloud
 
 from . import config
 
 COLORS = {"bad": "#ec4647", "good": "#257de0"}
+# Feature sets compared in the model notebooks (not red or blue, those mean bad and good)
+SET_COLORS = {"raw": "#f2a600", "clean": "#00b894"}
 INK = "#191919"
 INK_SECONDARY = "#666666"
 GRID = "#e7e7e7"
@@ -244,6 +247,60 @@ def feature_lean(feats, labels, title="", name=None):
     ax.text(0.99, 1.0, "more bad  >", transform=ax.transAxes, ha="right", va="bottom", color=COLORS["bad"], fontsize=9)
     ax.text(0.01, 1.0, "<  more good", transform=ax.transAxes, ha="left", va="bottom", color=COLORS["good"], fontsize=9)
     ax.set_title(title, loc="left", color=INK, fontsize=12, pad=18)
+    plt.tight_layout()
+    _save(fig, name)
+    plt.show()
+
+
+def model_scores(table, title="", xlabel="", name=None):
+    """Grouped horizontal bars: one score per model (rows) and feature set (columns), the best model on top."""
+    table = table.loc[table.max(axis=1).sort_values().index]
+    sets = list(table.columns)
+    height = 0.8 / len(sets)
+
+    fig, ax = plt.subplots(figsize=(9, 0.4 * len(table) * len(sets) + 1.6))
+    for i, feature_set in enumerate(sets):
+        y = [k + ((len(sets) - 1) / 2 - i) * height for k in range(len(table))]
+        ax.barh(y, table[feature_set], height=height, color=SET_COLORS.get(feature_set, INK_SECONDARY),
+                edgecolor="white", linewidth=2, label=feature_set)
+        for yy, v in zip(y, table[feature_set]):
+            ax.text(v, yy, f" {v:.3f}", va="center", fontsize=8, color=INK_SECONDARY)
+    ax.set_yticks(range(len(table)), table.index)
+    _style(ax)
+    ax.set_xlim(0, table.max().max() * 1.15)
+    ax.tick_params(axis="y", labelcolor=INK)
+    ax.set_xlabel(xlabel, color=INK_SECONDARY)
+    ax.set_title(title, loc="left", color=INK, fontsize=12)
+    ax.legend(loc="lower right", frameon=False, labelcolor=INK_SECONDARY)
+    plt.tight_layout()
+    _save(fig, name)
+    plt.show()
+
+
+def feature_importance(importance, color=INK_SECONDARY, top_n=20, title="", name=None):
+    """Horizontal bars: the top_n most important features of a model (importance: Series feature -> value)."""
+    importance = importance.sort_values().tail(top_n)
+
+    fig, ax = plt.subplots(figsize=(9, 0.32 * len(importance) + 1.4))
+    ax.barh(importance.index, importance.values, color=color, height=0.7)
+    for y, v in enumerate(importance.values):
+        ax.text(v, y, f" {v:.3f}", va="center", fontsize=8, color=INK_SECONDARY)
+    _style(ax)
+    ax.set_xlim(0, importance.max() * 1.15)
+    ax.tick_params(axis="y", labelcolor=INK)
+    ax.set_xlabel("share of the total importance", color=INK_SECONDARY)
+    ax.set_title(title, loc="left", color=INK, fontsize=12)
+    plt.tight_layout()
+    _save(fig, name)
+    plt.show()
+
+
+def confusion_matrix(y_true, y_pred, title="", name=None):
+    """Confusion matrix with the label names: rows are the true labels, columns the predicted ones."""
+    fig, ax = plt.subplots(figsize=(5, 4.2))
+    ConfusionMatrixDisplay.from_predictions(y_true, y_pred, display_labels=config.LABELS, cmap="Blues",
+                                            values_format=",", colorbar=False, ax=ax)
+    ax.set_title(title, loc="left", color=INK, fontsize=12)
     plt.tight_layout()
     _save(fig, name)
     plt.show()

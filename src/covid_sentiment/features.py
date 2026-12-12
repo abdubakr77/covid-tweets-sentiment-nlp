@@ -17,6 +17,21 @@ HTML_RE = r"(?i)&(?:amp|gt|lt|quot|apos|nbsp|#\d+);?|<[^>]+>"
 SYMBOL_RE = "[" + re.escape(string.punctuation) + "]"
 CAPS_WORD_RE = r"\b[A-Z]{2,}\b"
 
+COVID_RE = r"(?i)covid|corona(?:\s?virus)?|virus|sars"
+TRUMP_RE = r"(?i)trump"
+
+# Swear words and insults. Some are written with stars (f**k, sh*t)
+ABUSIVE_WORDS = [
+    r"f+u+c+k+\w*", r"f\*+(?:k\w*)?", r"fck\w*", r"wtf", r"stfu", r"omfg",
+    r"shit\w*", r"sh\*+t?\w*", r"bullshit\w*", r"crap\w*",
+    r"damn\w*", r"goddamn\w*", r"dammit",
+    r"bitch\w*", r"bastards?", r"ass(?:es|holes?)?", r"arse(?:holes?)?", r"dick(?:s|head)?",
+    r"piss(?:ed)?", r"hell", r"bloody", r"freaking", r"sucks?",
+    r"idiot\w*", r"stupid\w*", r"morons?", r"moronic", r"dumb(?:ass)?", r"retard\w*",
+    r"twats?", r"wankers?", r"cunts?", r"scum\w*",
+]
+ABUSIVE_RE = r"(?i)(?<!\w)(?:" + "|".join(ABUSIVE_WORDS) + r")(?!\w)"
+
 
 def body(texts):
     """The text without links and mentions, so their letters and digits are not counted."""
@@ -47,4 +62,7 @@ def extract(texts):
     feats["n_exclaim"] = texts.str.count("!")
     feats["n_dots"] = texts.str.count(text_stats.DOTS_RE)
     feats["n_stretched"] = plain.str.count(text_stats.STRETCHED_RE)
+    feats["n_covid"] = texts.str.count(COVID_RE)
+    feats["n_trump"] = texts.str.count(TRUMP_RE)
+    feats["n_abusive"] = texts.str.count(ABUSIVE_RE)
     return feats

@@ -1,0 +1,40 @@
+"""Scores of a good / bad model, and the metrics file every model notebook writes.
+
+Every notebook saves one csv in results/metrics with one row per (features, model, split):
+notebook, features, model, split, the scores below, and best (True for the notebook's best model).
+07_results_comparison reads them all.
+"""
+import os
+
+from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precision_score, recall_score, roc_auc_score
+
+from . import config
+
+BAD = config.LABEL2ID["bad"]
+GOOD = config.LABEL2ID["good"]
+
+
+def scores(y_true, y_pred, y_prob):
+    """Scores of one model on one split. y_prob is the probability of good."""
+    cm = confusion_matrix(y_true, y_pred, labels=[BAD, GOOD])
+    return {
+        "accuracy": accuracy_score(y_true, y_pred),
+        "precision_macro": precision_score(y_true, y_pred, average="macro", zero_division=0),
+        "recall_macro": recall_score(y_true, y_pred, average="macro", zero_division=0),
+        "f1_macro": f1_score(y_true, y_pred, average="macro", zero_division=0),
+        "f1_bad": f1_score(y_true, y_pred, pos_label=BAD, zero_division=0),
+        "f1_good": f1_score(y_true, y_pred, pos_label=GOOD, zero_division=0),
+        "roc_auc": roc_auc_score(y_true, y_prob),
+        "bad_as_bad": cm[0, 0],
+        "bad_as_good": cm[0, 1],
+        "good_as_bad": cm[1, 0],
+        "good_as_good": cm[1, 1],
+    }
+
+
+def save_metrics(results, notebook):
+    """Write the metrics table of one notebook to results/metrics/<notebook>.csv and return the path."""
+    os.makedirs(config.METRICS_DIR, exist_ok=True)
+    path = os.path.join(config.METRICS_DIR, f"{notebook}.csv")
+    results.to_csv(path, index=False)
+    return path

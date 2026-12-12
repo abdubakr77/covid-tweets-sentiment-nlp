@@ -10,6 +10,13 @@ METRICS_DIR = os.path.join(ROOT_DIR, "results", "metrics")
 
 TRAIN_FILE = os.path.join(RAW_DIR, "Corona_NLP_train.csv")
 TEST_FILE = os.path.join(RAW_DIR, "Corona_NLP_test.csv")
+
+# Processed splits written by 02_data_preparation and read by every model notebook
+PROCESSED_TRAIN_FILE = os.path.join(PROCESSED_DIR, "train.csv")
+PROCESSED_VAL_FILE = os.path.join(PROCESSED_DIR, "val.csv")
+PROCESSED_TEST_FILE = os.path.join(PROCESSED_DIR, "test.csv")
+# Share of the training tweets kept apart as the validation set
+VAL_SIZE = 0.2
 ENCODING = "latin-1"
 # Broken pieces in the text are UTF-8 bytes that were read as latin-1
 DECODING = "utf-8"

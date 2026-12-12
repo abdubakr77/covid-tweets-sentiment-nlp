@@ -6,6 +6,7 @@ wordcloud
 scikit-learn
 xgboost
 lightgbm
+optuna
 nltk
 contractions
 wordsegment

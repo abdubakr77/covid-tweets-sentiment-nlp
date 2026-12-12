@@ -6,8 +6,11 @@ is used for train and test.
 """
 import re
 import unicodedata
+from functools import lru_cache
 
 import contractions
+import nltk
+from nltk.stem import PorterStemmer, WordNetLemmatizer
 
 from . import hashtags
 from . import text_stats as ts
@@ -228,3 +231,33 @@ _STOP_SET = set(STOP_WORDS)
 def remove_stop_words(text):
     """Every word in STOP_WORDS is removed: 'i do not like the panic' -> 'not like panic'."""
     return " ".join(w for w in text.split() if w not in _STOP_SET)
+
+
+# ---------------------------------------------------------------- stemming and lemmatization
+# Both need nltk data: nltk.download("wordnet") and nltk.download("averaged_perceptron_tagger_eng").
+
+_STEMMER = PorterStemmer()
+_LEMMATIZER = WordNetLemmatizer()
+# First letter of a Penn Treebank tag (nltk.pos_tag) -> WordNet part of speech. Anything else is a noun.
+_WORDNET_POS = {"J": "a", "V": "v", "N": "n", "R": "r"}
+_KEEP = {USER_TOKEN, LINK_TOKEN, "!"}
+
+
+def stem(text):
+    """Porter stem of every word, cut by rules: 'prices buying supplies' -> 'price buy suppli'."""
+    return " ".join(w if w in _KEEP else _STEMMER.stem(w) for w in text.split())
+
+
+@lru_cache(maxsize=None)
+def _lemma(word, pos):
+    return _LEMMATIZER.lemmatize(word, pos)
+
+
+def lemmatize(text):
+    """WordNet lemma of every word, with its part of speech from nltk.pos_tag:
+    'prices were rising' -> 'price be rise', 'bought' -> 'buy', 'supplies' -> 'supply'.
+
+    The tags come from the whole tweet, so run it before the stop words are removed.
+    """
+    tagged = nltk.pos_tag(text.split())
+    return " ".join(w if w in _KEEP else _lemma(w, _WORDNET_POS.get(tag[0], "n")) for w, tag in tagged)

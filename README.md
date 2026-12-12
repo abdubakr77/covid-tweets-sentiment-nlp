@@ -2,7 +2,7 @@
 
 End-to-end NLP pipeline that classifies COVID-19 tweets as good or bad: text cleaning, stop words, stemming and lemmatization, handcrafted features, TF-IDF, pretrained word embeddings (GloVe, FastText), Doc2Vec and fine-tuned Transformers, with a full model comparison.
 
-> Status: EDA and data preparation are done. The model notebooks (03 to 07) are next.
+> Status: EDA, data preparation and handcrafted features (03) are done. Best so far: LightGBM on the raw tweet features, 0.748 macro F1 on test. 04 to 07 are next.
 
 ## Dataset
 
@@ -67,8 +67,8 @@ The processed splits are saved to `data/processed/`:
 
 | Column | Text | Used by |
 |---|---|---|
-| `OriginalTweet` | raw tweet | handcrafted features |
-| `clean_text` | cleaned, contractions in full, every word kept | Transformers, word embeddings |
+| `OriginalTweet` | raw tweet | handcrafted features (raw) |
+| `clean_text` | cleaned, contractions in full, every word kept | Transformers, word embeddings, handcrafted features (clean) |
 | `text_no_stop` | `clean_text` without stop words | experiments |
 | `text_lemma` | `clean_text` lemmatized, without stop words | Bag of Words, TF-IDF |
 | `TweetAt`, `label`, `label_id` | date, `good` / `bad`, 0 = bad and 1 = good | |
@@ -79,13 +79,13 @@ The processed splits are saved to `data/processed/`:
 |---|---|---|
 | 01 | [EDA](notebooks/01_eda.ipynb) | labels, tweet length, text patterns (URLs, mentions, hashtags, broken text, `?` and `!`, symbols, digits, letter case, other languages, words written letter by letter, lost apostrophes, stretched words), duplicates, frequent words, dates, locations, key findings |
 | 02 | [Data preparation](notebooks/02_data_preparation.ipynb) | labels, step-by-step text cleaning, duplicates, contractions, stop words, stemming vs lemmatization, stratified split, saved splits |
-| 03 | [Handcrafted features](notebooks/03_handcrafted_features.ipynb) | length, counts of links, mentions, hashtags, digits, punctuation + classic ML |
+| 03 | [Handcrafted features](notebooks/03_handcrafted_features.ipynb) | 25 counts on the raw tweet and the same counts on the clean text (length, symbols, capitals, links, mentions, hashtags, `?` and `!`, covid and Trump words, abusive words, negations, opinion words, short tweets under 10 words), analysis per class, then a majority baseline, Logistic Regression, Decision Tree, Random Forest, XGBoost and LightGBM on both, each tuned with Optuna on validation, then trained again on train + validation and scored on test |
 | 04 | [BoW and TF-IDF](notebooks/04_bow_tfidf.ipynb) | Bag of Words and TF-IDF (word and char n-grams) + Logistic Regression, Linear SVM, Naive Bayes |
 | 05 | [Word and document embeddings](notebooks/05_word_embeddings.ipynb) | pretrained GloVe and FastText (tweet vector = mean of word vectors) and Doc2Vec trained on the training tweets, all + classic ML |
 | 06 | [Transformers](notebooks/06_transformers.ipynb) | fine-tuning pretrained Transformer models (model choice open) |
 | 07 | [Results comparison](notebooks/07_results_comparison.ipynb) | one table and plots for every model on the same test set |
 
-Every model is evaluated on the same split with the same metrics (accuracy, F1, classification report, confusion matrix), saved to `results/metrics/`.
+Every model notebook scores its models on the same validation and test splits with the same metrics (accuracy, macro precision, recall and F1, F1 per class, ROC AUC, confusion matrix counts) and saves them to `results/metrics/<notebook>.csv`. The best model of each notebook is chosen on validation and marked in the file, and 07 compares those.
 
 ## Repository layout
 
@@ -105,11 +105,14 @@ Every model is evaluated on the same split with the same metrics (accuracy, F1, 
 │   ├── cleaning.py            one function per cleaning step, contractions, stop words, lemmatization
 │   ├── hashtags.py            hashtag splitting with wordsegment
 │   ├── locations.py           free-text location to country with geonamescache
+│   ├── features.py            handcrafted features (counts, abusive words, negations, opinion words)
+│   ├── evaluation.py          scores of a model and the metrics file of each notebook
+│   ├── tuning.py              hyperparameter tuning with Optuna on the validation split
 │   └── plots.py               charts used in the notebooks
 ├── models/                    saved models (not committed)
 └── results/
     ├── figures/               plots from every notebook
-    └── metrics/               one metrics file per model
+    └── metrics/               one metrics file per model notebook
 ```
 
 ## Setup
@@ -121,7 +124,7 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
-Put `Corona_NLP_train.csv` and `Corona_NLP_test.csv` from Kaggle in `data/raw/`. Notebook 02 downloads the nltk data it needs (stop words, WordNet, part-of-speech tagger). Models are trained on Kaggle.
+Put `Corona_NLP_train.csv` and `Corona_NLP_test.csv` from Kaggle in `data/raw/`. Notebook 02 downloads the nltk data it needs (stop words, WordNet, part-of-speech tagger), and 03 downloads the opinion lexicon. Models are trained on Kaggle.
 
 ## Author
 

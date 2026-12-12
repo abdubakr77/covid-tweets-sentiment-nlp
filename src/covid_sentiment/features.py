@@ -1,0 +1,50 @@
+"""Handcrafted numeric features of a tweet.
+
+The same function works on the raw tweet and on the clean text: a link is either a URL or the
+LINK token, a mention is either @name or the USER token.
+"""
+import re
+import string
+
+import pandas as pd
+
+from . import text_stats
+
+LINK_RE = r"(?i:https?://\S+|www\.\S+)|\bLINK\b"
+MENTION_RE = r"@\w+|\bUSER\b"
+HASHTAG_RE = r"#\w+"
+HTML_RE = r"(?i)&(?:amp|gt|lt|quot|apos|nbsp|#\d+);?|<[^>]+>"
+SYMBOL_RE = "[" + re.escape(string.punctuation) + "]"
+CAPS_WORD_RE = r"\b[A-Z]{2,}\b"
+
+
+def body(texts):
+    """The text without links and mentions, so their letters and digits are not counted."""
+    return texts.str.replace(LINK_RE, " ", regex=True).str.replace(MENTION_RE, " ", regex=True)
+
+
+def extract(texts):
+    """One row of numeric features per tweet."""
+    plain = body(texts)
+    n_words = texts.str.split().str.len()
+    n_letters = plain.str.count(r"[A-Za-z]")
+
+    feats = pd.DataFrame(index=texts.index)
+    feats["n_chars"] = texts.str.len()
+    feats["n_words"] = n_words
+    feats["avg_word_len"] = n_letters / plain.str.split().str.len().clip(lower=1)
+    feats["n_spaces"] = texts.str.count(r"\s")
+    feats["n_digits"] = plain.str.count(r"\d")
+    feats["n_symbols"] = plain.str.count(SYMBOL_RE)
+    feats["n_upper"] = plain.str.count(r"[A-Z]")
+    feats["upper_ratio"] = feats["n_upper"] / n_letters.clip(lower=1)
+    feats["n_caps_words"] = plain.str.count(CAPS_WORD_RE)
+    feats["n_mentions"] = texts.str.count(MENTION_RE)
+    feats["n_hashtags"] = texts.str.count(HASHTAG_RE)
+    feats["n_links"] = texts.str.count(LINK_RE)
+    feats["n_html"] = texts.str.count(HTML_RE)
+    feats["n_question"] = texts.str.count(r"\?")
+    feats["n_exclaim"] = texts.str.count("!")
+    feats["n_dots"] = texts.str.count(text_stats.DOTS_RE)
+    feats["n_stretched"] = plain.str.count(text_stats.STRETCHED_RE)
+    return feats

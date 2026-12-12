@@ -203,3 +203,28 @@ def expand_contractions(text):
     with a "-" is not touched, so 'u-turn' does not become 'you-turn'.
     """
     return " ".join(w if "-" in w else contractions.fix(w) for w in text.split())
+
+
+# The stop words that are removed: picked from the nltk English list. Words that carry the feeling of a
+# tweet are not in it: not, no, nor, but, against, and the "n't" forms.
+STOP_WORDS = [
+    "a", "about", "above", "after", "again", "all", "am", "an", "and", "any", "are", "as", "at",
+    "be", "because", "been", "before", "being", "below", "between", "both", "by",
+    "can", "did", "do", "does", "doing", "down", "during",
+    "each", "few", "for", "from", "further",
+    "had", "has", "have", "having", "he", "her", "here", "hers", "herself", "him", "himself", "his", "how",
+    "i", "if", "in", "into", "is", "it", "its", "itself",
+    "just", "me", "more", "most", "my", "myself",
+    "now", "of", "off", "on", "once", "only", "or", "other", "our", "ours", "ourselves", "out", "over", "own",
+    "same", "she", "should", "so", "some", "such",
+    "than", "that", "the", "their", "theirs", "them", "themselves", "then", "there", "these", "they", "this", "those", "through", "to", "too",
+    "under", "until", "up", "very",
+    "was", "we", "were", "what", "when", "where", "which", "while", "who", "whom", "why", "will", "with",
+    "you", "your", "yours", "yourself", "yourselves",
+]
+_STOP_SET = set(STOP_WORDS)
+
+
+def remove_stop_words(text):
+    """Every word in STOP_WORDS is removed: 'i do not like the panic' -> 'not like panic'."""
+    return " ".join(w for w in text.split() if w not in _STOP_SET)

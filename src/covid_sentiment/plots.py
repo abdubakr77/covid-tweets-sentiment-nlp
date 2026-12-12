@@ -219,3 +219,31 @@ def tweets_over_time(dates, labels, split, min_tweets=100, name=None):
     plt.tight_layout()
     _save(fig, name)
     plt.show()
+
+
+def feature_lean(feats, labels, title="", name=None):
+    """Diverging bars: correlation of each feature with the bad label.
+
+    Red bars to the right: the bigger the feature, the more often the tweet is bad. Blue bars to the left: good.
+    Features with a single value (always 0, for example) are left out.
+    """
+    feats = feats.loc[:, feats.nunique() > 1]
+    corr = feats.corrwith(labels.eq("bad").astype(int)).sort_values()
+
+    fig, ax = plt.subplots(figsize=(9, 0.32 * len(corr) + 1.6))
+    colors = [COLORS["bad"] if c > 0 else COLORS["good"] for c in corr]
+    ax.barh(corr.index, corr.values, color=colors, height=0.7)
+    ax.axvline(0, color=INK_SECONDARY, linewidth=1)
+    span = corr.abs().max()
+    for y, c in enumerate(corr.values):
+        ax.text(c, y, f"  {c:+.3f}  ", va="center", ha="left" if c > 0 else "right", fontsize=8, color=INK_SECONDARY)
+    _style(ax)
+    ax.set_xlim(-span * 1.5, span * 1.5)
+    ax.tick_params(axis="y", labelcolor=INK)
+    ax.set_xlabel("correlation with the bad label", color=INK_SECONDARY)
+    ax.text(0.99, 1.0, "more bad  >", transform=ax.transAxes, ha="right", va="bottom", color=COLORS["bad"], fontsize=9)
+    ax.text(0.01, 1.0, "<  more good", transform=ax.transAxes, ha="left", va="bottom", color=COLORS["good"], fontsize=9)
+    ax.set_title(title, loc="left", color=INK, fontsize=12, pad=18)
+    plt.tight_layout()
+    _save(fig, name)
+    plt.show()

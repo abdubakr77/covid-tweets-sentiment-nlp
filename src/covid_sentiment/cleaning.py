@@ -7,6 +7,8 @@ is used for train and test.
 import re
 import unicodedata
 
+import contractions
+
 from . import hashtags
 from . import text_stats as ts
 
@@ -178,3 +180,26 @@ def clean_tweet(text):
     for step in STEPS:
         text = step(text)
     return text
+
+
+# ---------------------------------------------------------------- after cleaning: contractions and stop words
+
+# Expansions of contractions.fix that are wrong in these tweets, replaced by the right one.
+CONTRACTION_FIXES = {
+    "shell": "shell",           # Shell, the oil company, not "she will"
+    "shed": "shed",             # not "she would"
+    "sos": "sos",               # SOS, not "so is"
+    "cause": "cause",           # mostly the noun ("the cause"), not "because"
+    "imo": "in my opinion",     # not "i am going to"
+}
+for _word, _fix in CONTRACTION_FIXES.items():
+    contractions.add(_word, _fix)
+
+
+def expand_contractions(text):
+    """Contractions and slang written in full: "don't" -> 'do not', "i'm" -> 'i am', 'u' -> 'you', 'ppl' -> 'people'.
+
+    Uses contractions.fix with the fixes in CONTRACTION_FIXES. A possessive stays ("people's"), and a word
+    with a "-" is not touched, so 'u-turn' does not become 'you-turn'.
+    """
+    return " ".join(w if "-" in w else contractions.fix(w) for w in text.split())

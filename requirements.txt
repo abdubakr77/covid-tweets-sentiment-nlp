@@ -5,6 +5,7 @@ seaborn
 wordcloud
 scikit-learn
 nltk
+contractions
 wordsegment
 geonamescache
 gensim

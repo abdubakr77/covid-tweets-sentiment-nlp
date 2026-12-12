@@ -2,37 +2,83 @@
 
 End-to-end NLP pipeline that classifies COVID-19 tweets as good or bad: text cleaning, stop words, stemming and lemmatization, handcrafted features, TF-IDF, pretrained word embeddings (GloVe, FastText), Doc2Vec and fine-tuned Transformers, with a full model comparison.
 
-> Status: project structure ready. Notebooks are filled in one by one, starting with EDA.
+> Status: EDA and data preparation are done. The model notebooks (03 to 07) are next.
 
 ## Dataset
 
 [Coronavirus tweets NLP - Text Classification](https://www.kaggle.com/datasets/datatattle/covid-19-nlp-text-classification) (Kaggle).
 
-| File | Rows | Use |
-|---|---|---|
-| `Corona_NLP_train.csv` | 41,157 | train + validation |
-| `Corona_NLP_test.csv` | 3,798 | final test only |
+| File | Rows | Dates | Use |
+|---|---|---|---|
+| `Corona_NLP_train.csv` | 41,157 | 16 March to 14 April 2020 | train + validation |
+| `Corona_NLP_test.csv` | 3,798 | 2 to 16 March 2020 | final test only |
 
-English tweets from 16 March to 14 April 2020 (first lockdown weeks), mostly about supermarkets, panic buying and prices.
+English tweets from the first lockdown weeks, mostly about supermarkets, panic buying and prices.
 
 | Column | Meaning |
 |---|---|
 | `OriginalTweet` | tweet text (input) |
 | `Sentiment` | original label, 5 classes (mapped to good / bad) |
-| `Location` | free text, about 21% missing |
+| `Location` | free text written by the user, about 21% missing |
 | `TweetAt` | date (dd-mm-yyyy) |
 | `UserName`, `ScreenName` | anonymized ids, not used |
 
 The files have 5 classes (Extremely Negative, Negative, Neutral, Positive, Extremely Positive). This project predicts **good** (Positive, Extremely Positive) vs **bad** (Negative, Extremely Negative); Neutral tweets are dropped. That leaves 33,444 train tweets (54% good) and 3,179 test tweets (49% good).
 
-The CSV files are read with `encoding="latin-1"`. About 18% of train tweets contain broken characters (for example `Â\x92` instead of an apostrophe), which data preparation fixes.
+The CSV files are read with `encoding="latin-1"`.
+
+## What the EDA found
+
+- **The test file is earlier in time** than the training file, and more negative (51% bad against 46%). Tweets get less negative over the weeks, so the test set measures how a model does on other days.
+- **There are no emojis.** They were lost when the file was saved and each one became a `?` (21% of tweets have one), so a `?` is not a reliable question mark.
+- **18% of tweets have broken characters**: the text was saved as UTF-8 twice, so `Â\x92` stands for an apostrophe, `Ã©` for `é`.
+- **6.9% of tweets lost an apostrophe** (`don t`, `I m`, `it s`), a few write words letter by letter (`M O N D A Y`) or stretch them (`sooo`).
+- **Single words already separate the classes**: bad tweets lean to panic, crisis, scams, prices and fear; good tweets to thanks, love, safety and heroes.
+- **Location is a weak signal**: users with no location, a place that is not a country, or a known country tweet almost alike, and no country is clearly more negative.
+- **0.5% of tweets are posted again** with another link, mention or hashtag.
+
+## Data preparation
+
+Every step is a function in `src/covid_sentiment/cleaning.py` and is shown in notebook 02 with tweets **before and after**. The same functions clean the test tweets.
+
+| Step | What happens |
+|---|---|
+| Line breaks, URLs, HTML | line breaks become a space, a URL becomes the token `LINK`, `&amp;` and a lonely `amp` are removed |
+| Broken text | `Â\x92` becomes `'`, accents are removed (`é` to `e`), dashes, `…` and other non-ASCII characters become a space |
+| Lost apostrophes | `don t` to `don't`, `I m` to `I'm` |
+| Letter by letter | `M O N D A Y` to `MONDAY`, short forms fixed by hand (`U S` to `US`, `Q A` to `Q and A`) |
+| Stretched words | `sooo` to `so`, `pleaseeee` to `please` (abbreviations like `BBB` kept) |
+| Hashtags | split into words with wordsegment, taught the words of the training tweets (`#StayHomeSaveLives` to `stay home save lives`) |
+| Lowercase, mentions, times | lowercase, a mention becomes the token `USER`, times like `23:31` are removed |
+| `?`, `!`, symbols, spaces | `?` removed, `!` kept as a token, other symbols become a space (except inside `don't`, `covid-19`, `2.5`), extra spaces removed |
+| Duplicates | training tweets that are the same after cleaning are kept once; copies with both labels are dropped |
+| Contractions | written in full with `contractions.fix` (`don't` to `do not`, `u` to `you`), with its wrong slang fixed by hand (`shell`, `imo`) |
+| Stop words | a list taken from nltk, without the words that carry feeling (`not`, `no`, `but`, `against`) |
+| Lemmatization | WordNet lemmas with the part of speech of each word (chosen over Porter stemming, which gives non-words like `suppli`) |
+| Split | 20% of the training tweets become the validation set, stratified by label; the test file stays the test set |
+
+The processed splits are saved to `data/processed/`:
+
+| File | Rows | % bad |
+|---|---|---|
+| `train.csv` | 26,689 | 46.1 |
+| `val.csv` | 6,673 | 46.1 |
+| `test.csv` | 3,179 | 51.4 |
+
+| Column | Text | Used by |
+|---|---|---|
+| `OriginalTweet` | raw tweet | handcrafted features |
+| `clean_text` | cleaned, contractions in full, every word kept | Transformers, word embeddings |
+| `text_no_stop` | `clean_text` without stop words | experiments |
+| `text_lemma` | `clean_text` lemmatized, without stop words | Bag of Words, TF-IDF |
+| `TweetAt`, `label`, `label_id` | date, `good` / `bad`, 0 = bad and 1 = good | |
 
 ## Pipeline
 
 | # | Notebook | What it does |
 |---|---|---|
-| 01 | [EDA](notebooks/01_eda.ipynb) | good / bad labels, tweet length, finds and extracts text patterns (URLs, mentions, hashtags and their words, broken text, symbols, digits, letter case), frequent words, dates, locations |
-| 02 | [Data preparation](notebooks/02_data_preparation.ipynb) | good / bad labels, step-by-step text cleaning (line breaks, URLs, HTML, broken text, hashtag splitting, `USER` for mentions, times, `?`, symbols), stop words, stemming vs lemmatization, splits |
+| 01 | [EDA](notebooks/01_eda.ipynb) | labels, tweet length, text patterns (URLs, mentions, hashtags, broken text, `?` and `!`, symbols, digits, letter case, other languages, words written letter by letter, lost apostrophes, stretched words), duplicates, frequent words, dates, locations, key findings |
+| 02 | [Data preparation](notebooks/02_data_preparation.ipynb) | labels, step-by-step text cleaning, duplicates, contractions, stop words, stemming vs lemmatization, stratified split, saved splits |
 | 03 | [Handcrafted features](notebooks/03_handcrafted_features.ipynb) | length, counts of links, mentions, hashtags, digits, punctuation + classic ML |
 | 04 | [BoW and TF-IDF](notebooks/04_bow_tfidf.ipynb) | Bag of Words and TF-IDF (word and char n-grams) + Logistic Regression, Linear SVM, Naive Bayes |
 | 05 | [Word and document embeddings](notebooks/05_word_embeddings.ipynb) | pretrained GloVe and FastText (tweet vector = mean of word vectors) and Doc2Vec trained on the training tweets, all + classic ML |
@@ -51,9 +97,15 @@ Every model is evaluated on the same split with the same metrics (accuracy, F1, 
 ├── pyproject.toml             makes src/covid_sentiment installable (pip install -e .)
 ├── data/
 │   ├── raw/                   original Kaggle CSV files (not committed)
-│   └── processed/             cleaned splits from notebook 02 (not committed)
+│   └── processed/             train, val and test splits from notebook 02 (not committed)
 ├── notebooks/                 01_eda ... 07_results_comparison
-├── src/covid_sentiment/       config, text_stats (patterns), cleaning (one function per step), hashtags (word segmentation), plots
+├── src/covid_sentiment/
+│   ├── config.py              paths, labels, split size, seed
+│   ├── text_stats.py          patterns and helpers to find and show them (show_changes, show_examples)
+│   ├── cleaning.py            one function per cleaning step, contractions, stop words, lemmatization
+│   ├── hashtags.py            hashtag splitting with wordsegment
+│   ├── locations.py           free-text location to country with geonamescache
+│   └── plots.py               charts used in the notebooks
 ├── models/                    saved models (not committed)
 └── results/
     ├── figures/               plots from every notebook
@@ -69,7 +121,7 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
-Put `Corona_NLP_train.csv` and `Corona_NLP_test.csv` from Kaggle in `data/raw/`. Models are trained on Kaggle.
+Put `Corona_NLP_train.csv` and `Corona_NLP_test.csv` from Kaggle in `data/raw/`. Notebook 02 downloads the nltk data it needs (stop words, WordNet, part-of-speech tagger). Models are trained on Kaggle.
 
 ## Author
 

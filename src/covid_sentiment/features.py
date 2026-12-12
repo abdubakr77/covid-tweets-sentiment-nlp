@@ -108,6 +108,5 @@ def extract(texts, positive, negative):
     feats["n_positive"] = n_pos
     feats["n_negative"] = n_neg
     feats["pos_minus_neg"] = n_pos - n_neg
-    feats["is_short_7"] = (n_words < 7).astype(int)
     feats["is_short_10"] = (n_words < 10).astype(int)
     return feats

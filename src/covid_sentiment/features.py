@@ -48,6 +48,26 @@ def body(texts):
     return texts.str.replace(LINK_RE, " ", regex=True).str.replace(MENTION_RE, " ", regex=True)
 
 
+def abusive_words(texts):
+    """The abusive words of each tweet, lowercased (a list per tweet)."""
+    return texts.str.lower().str.findall(ABUSIVE_RE)
+
+
+def negations(texts):
+    """The negations of each tweet, lowercased, with broken apostrophes decoded (a list per tweet)."""
+    return texts.apply(text_stats.decode_broken).str.lower().str.findall(NEGATION_RE)
+
+
+def hashtags(texts):
+    """The hashtags of each tweet, lowercased (a list per tweet)."""
+    return texts.str.lower().str.findall(HASHTAG_RE)
+
+
+def mentions(texts):
+    """The @mentions of each tweet, lowercased (a list per tweet)."""
+    return texts.str.lower().str.findall(text_stats.MENTION_RE)
+
+
 def lexicon_counts(texts, positive, negative):
     """Number of positive and of negative opinion words in each tweet."""
     tokens = texts.str.lower().str.findall(WORD_RE)

@@ -40,17 +40,28 @@ NEGATION_RE = (
     r"n(?:[^\sA-Za-z0-9]{1,3}| )?t\b"
 )
 
+WORD_RE = r"[a-z]+(?:-[a-z]+)*"
+
 
 def body(texts):
     """The text without links and mentions, so their letters and digits are not counted."""
     return texts.str.replace(LINK_RE, " ", regex=True).str.replace(MENTION_RE, " ", regex=True)
 
 
-def extract(texts):
+def lexicon_counts(texts, positive, negative):
+    """Number of positive and of negative opinion words in each tweet."""
+    tokens = texts.str.lower().str.findall(WORD_RE)
+    n_pos = tokens.apply(lambda words: sum(word in positive for word in words))
+    n_neg = tokens.apply(lambda words: sum(word in negative for word in words))
+    return n_pos, n_neg
+
+
+def extract(texts, positive, negative):
     """One row of numeric features per tweet."""
     plain = body(texts)
     n_words = texts.str.split().str.len()
     n_letters = plain.str.count(r"[A-Za-z]")
+    n_pos, n_neg = lexicon_counts(texts, positive, negative)
 
     feats = pd.DataFrame(index=texts.index)
     feats["n_chars"] = texts.str.len()
@@ -74,4 +85,7 @@ def extract(texts):
     feats["n_trump"] = texts.str.count(TRUMP_RE)
     feats["n_abusive"] = texts.str.count(ABUSIVE_RE)
     feats["n_negation"] = texts.str.count(NEGATION_RE)
+    feats["n_positive"] = n_pos
+    feats["n_negative"] = n_neg
+    feats["pos_minus_neg"] = n_pos - n_neg
     return feats

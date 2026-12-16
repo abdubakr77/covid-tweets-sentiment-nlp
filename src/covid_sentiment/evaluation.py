@@ -14,8 +14,16 @@ BAD = config.LABEL2ID["bad"]
 GOOD = config.LABEL2ID["good"]
 
 
+def good_scores(model, X):
+    """Score of the good class for ROC AUC: the probability of good, or the decision value for a
+    model without probabilities (Linear SVM, Ridge Classifier). ROC AUC only needs the order of the scores."""
+    if hasattr(model, "predict_proba"):
+        return model.predict_proba(X)[:, 1]
+    return model.decision_function(X)
+
+
 def scores(y_true, y_pred, y_prob):
-    """Scores of one model on one split. y_prob is the probability of good."""
+    """Scores of one model on one split. y_prob is the probability (or any score) of good."""
     cm = confusion_matrix(y_true, y_pred, labels=[BAD, GOOD])
     return {
         "accuracy": accuracy_score(y_true, y_pred),

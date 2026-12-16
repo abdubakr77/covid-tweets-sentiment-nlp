@@ -2,7 +2,7 @@
 
 End-to-end NLP pipeline that classifies COVID-19 tweets as good or bad: text cleaning, stop words, stemming and lemmatization, handcrafted features, TF-IDF, pretrained word embeddings (GloVe, FastText), Doc2Vec and fine-tuned Transformers, with a full model comparison.
 
-> Status: EDA, data preparation and handcrafted features (03) are done. Best so far: LightGBM on the raw tweet features, 0.748 macro F1 on test. 04 to 07 are next.
+> Status: EDA, data preparation, handcrafted features (03) and Bag of Words / TF-IDF (04) are done. Best on test so far: Linear SVM on TF-IDF word + char, 0.850 macro F1 (03: 0.748). The tuned LightGBM of 04 is the best on validation (0.878 on Bag of Words) and still needs its test run. 05 to 07 are next.
 
 ## Dataset
 

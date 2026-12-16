@@ -305,3 +305,28 @@ def confusion_matrix(y_true, y_pred, title="", name=None):
     plt.tight_layout()
     _save(fig, name)
     plt.show()
+
+
+def term_weights(weights, top_n=20, title="", name=None):
+    """Two panels: the top_n terms that push a linear model most to bad, and most to good.
+
+    weights: Series term -> weight of a model where good = 1 (negative weight = pushes to bad).
+    """
+    weights = weights.sort_values()
+    sides = {"bad": weights.head(top_n).abs(), "good": weights.tail(top_n)[::-1]}
+
+    fig, axes = plt.subplots(1, 2, figsize=(12, 0.3 * top_n + 1.6))
+    for ax, label in zip(axes, config.LABELS):
+        side = sides[label].iloc[::-1]
+        ax.barh(side.index, side.values, color=COLORS[label], height=0.7)
+        for y, v in enumerate(side.values):
+            ax.text(v, y, f" {v:.2f}", va="center", fontsize=8.5, color=INK_SECONDARY)
+        _style(ax)
+        ax.set_xlim(0, side.max() * 1.18)
+        ax.tick_params(axis="y", labelcolor=INK)
+        ax.set_xlabel("size of the weight", color=INK_SECONDARY)
+        ax.set_title(f"push to {label}", loc="left", color=INK, fontsize=11)
+    fig.suptitle(title, x=0.01, ha="left", color=INK, fontsize=13)
+    plt.tight_layout()
+    _save(fig, name)
+    plt.show()

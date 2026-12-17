@@ -108,6 +108,7 @@ Every model notebook scores its models on the same validation and test splits wi
 │   ├── features.py            handcrafted features (counts, abusive words, negations, opinion words)
 │   ├── evaluation.py          scores of a model and the metrics file of each notebook
 │   ├── tuning.py              hyperparameter tuning with Optuna on the validation split
+│   ├── embeddings.py          words of a tweet rewritten in the form GloVe or FastText has
 │   └── plots.py               charts used in the notebooks
 ├── models/                    saved models (not committed)
 └── results/

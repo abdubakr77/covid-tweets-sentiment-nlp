@@ -23,3 +23,25 @@ def word_to_vocab(word, vectors, replace):
     if NUMBER_RE.fullmatch(word) and "<number>" in vectors:
         return ["<number>"]
     return [word]
+
+
+def text_to_vocab(texts, vectors, replace):
+    """word_to_vocab on every word of every text (a Series). Each distinct word is looked up once.
+
+    Keys of replace with a space ("covid 19") are replaced in the whole text first, as words.
+    """
+    phrases = {phrase: word for phrase, word in replace.items() if " " in phrase}
+    phrase_re = re.compile(r"\b(?:" + "|".join(map(re.escape, phrases)) + r")\b") if phrases else None
+    cache = {}
+
+    def rewrite(text):
+        if phrase_re:
+            text = phrase_re.sub(lambda match: phrases[match.group()], text)
+        words = []
+        for word in text.split():
+            if word not in cache:
+                cache[word] = word_to_vocab(word, vectors, replace)
+            words += cache[word]
+        return " ".join(words)
+
+    return texts.map(rewrite)

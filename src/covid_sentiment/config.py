@@ -8,6 +8,10 @@ MODELS_DIR = os.path.join(ROOT_DIR, "models")
 FIGURES_DIR = os.path.join(ROOT_DIR, "results", "figures")
 METRICS_DIR = os.path.join(ROOT_DIR, "results", "metrics")
 
+# Pretrained word vectors of notebook 05, saved as gensim KeyedVectors (models/ is git-ignored)
+GLOVE_FILE = os.path.join(MODELS_DIR, "glove", "glove-twitter-200.model")
+FASTTEXT_FILE = os.path.join(MODELS_DIR, "fasttext", "fasttext-wiki-news-subwords-300.model")
+
 TRAIN_FILE = os.path.join(RAW_DIR, "Corona_NLP_train.csv")
 TEST_FILE = os.path.join(RAW_DIR, "Corona_NLP_test.csv")
 

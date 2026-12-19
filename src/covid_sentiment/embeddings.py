@@ -49,3 +49,14 @@ def text_to_vocab(texts, vectors, replace):
         return " ".join(words)
 
     return texts.map(rewrite)
+
+
+def coverage(texts, vectors):
+    """How many words of the texts (a Series) have a vector in the embedding.
+
+    Counted two ways: on every word as many times as it appears (tokens) and on each distinct word once.
+    """
+    counts = texts.str.split().explode().value_counts()
+    found = counts[[word in vectors for word in counts.index]]
+    return {"tokens": counts.sum(), "tokens found %": 100 * found.sum() / counts.sum(),
+            "distinct words": len(counts), "distinct found %": 100 * len(found) / len(counts)}

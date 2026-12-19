@@ -8,14 +8,18 @@ NUMBER_RE = re.compile(r"\d[\d,.]*")
 def word_to_vocab(word, vectors, replace):
     """One word of a tweet as a list of words the embedding has, when another form of it is there.
 
-    In order: the replace dict ({word in our text: word in the embedding}), the word itself, a
-    possessive split off ("people's" -> "people", "'s"), a word with hyphens split into its parts
+    In order: the replace dict ({word in our text: word in the embedding}), the word itself, the
+    word with a capital first letter or in capitals ("kroger" -> "Kroger", "n95" -> "N95", for
+    FastText that keeps the case while our text is lowercase), a possessive split off ("people's" -> "people", "'s"), a word with hyphens split into its parts
     (each part checked again), a number written as GloVe's "<number>". A word with no other form
     is kept as it is.
     """
     word = replace.get(word, word)
     if word in vectors:
         return [word]
+    for form in (word.capitalize(), word.upper()):
+        if form in vectors:
+            return [form]
     if word.endswith("'s") and word[:-2] in vectors:
         return [word[:-2], "'s"]
     if "-" in word.strip("-"):

@@ -1,5 +1,7 @@
-"""Pretrained word vectors: rewrite the words of a tweet in the form an embedding knows."""
+"""Pretrained word vectors: rewrite the words of a tweet in the form an embedding knows, then one vector per tweet."""
 import re
+
+import numpy as np
 
 # A number as one word: 2, 2020, 100,000, 3.5
 NUMBER_RE = re.compile(r"\d[\d,.]*")
@@ -60,3 +62,23 @@ def coverage(texts, vectors):
     found = counts[[word in vectors for word in counts.index]]
     return {"tokens": counts.sum(), "tokens found %": 100 * found.sum() / counts.sum(),
             "distinct words": len(counts), "distinct found %": 100 * len(found) / len(counts)}
+
+
+# Statistics of the word vectors of a tweet, taken on each of the vector's numbers separately
+STATS = {"mean": np.mean, "std": np.std, "median": np.median}
+
+
+def pool(texts, vectors):
+    """Mean, std and median of the word vectors of each text (a Series), number by number.
+
+    Words the embedding does not have are skipped, a text with none of its words gets zeros.
+    Returns {statistic: array of shape (number of texts, vector size)}.
+    """
+    pooled = {stat: np.zeros((len(texts), vectors.vector_size), dtype=np.float32) for stat in STATS}
+    for i, text in enumerate(texts):
+        words = [word for word in text.split() if word in vectors]
+        if words:
+            matrix = vectors[words]
+            for stat, function in STATS.items():
+                pooled[stat][i] = function(matrix, axis=0)
+    return pooled

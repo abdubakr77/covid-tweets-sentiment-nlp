@@ -65,11 +65,11 @@ def coverage(texts, vectors):
 
 
 # Statistics of the word vectors of a tweet, taken on each of the vector's numbers separately
-STATS = {"mean": np.mean, "std": np.std, "median": np.median}
+STATS = {"mean": np.mean, "std": np.std, "median": np.median, "max": np.max}
 
 
 def pool(texts, vectors):
-    """Mean, std and median of the word vectors of each text (a Series), number by number.
+    """Mean, std, median and max of the word vectors of each text (a Series), number by number.
 
     Words the embedding does not have are skipped, a text with none of its words gets zeros.
     Returns {statistic: array of shape (number of texts, vector size)}.

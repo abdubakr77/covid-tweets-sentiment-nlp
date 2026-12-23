@@ -68,10 +68,12 @@ def coverage(texts, vectors):
 STATS = {"mean": np.mean, "std": np.std, "median": np.median, "max": np.max}
 
 
-def pool(texts, vectors):
+def pool(texts, vectors, normalize=False):
     """Mean, std, median and max of the word vectors of each text (a Series), number by number.
 
     Words the embedding does not have are skipped, a text with none of its words gets zeros.
+    normalize=True divides every word vector by its length first, so every word counts the same
+    (the mean is then FastText's sentence vector).
     Returns {statistic: array of shape (number of texts, vector size)}.
     """
     pooled = {stat: np.zeros((len(texts), vectors.vector_size), dtype=np.float32) for stat in STATS}
@@ -79,6 +81,8 @@ def pool(texts, vectors):
         words = [word for word in text.split() if word in vectors]
         if words:
             matrix = vectors[words]
+            if normalize:
+                matrix = matrix / np.linalg.norm(matrix, axis=1, keepdims=True)
             for stat, function in STATS.items():
                 pooled[stat][i] = function(matrix, axis=0)
     return pooled

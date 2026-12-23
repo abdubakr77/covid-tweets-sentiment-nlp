@@ -6,7 +6,8 @@ notebook, features, model, split, the scores below, and best (True for the noteb
 """
 import os
 
-from sklearn.metrics import accuracy_score, confusion_matrix, f1_score, precision_score, recall_score, roc_auc_score
+from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score, precision_score, 
+                             recall_score, roc_auc_score, mean_squared_error, mean_absolute_error)
 
 from . import config
 
@@ -33,6 +34,8 @@ def scores(y_true, y_pred, y_prob):
         "f1_bad": f1_score(y_true, y_pred, pos_label=BAD, zero_division=0),
         "f1_good": f1_score(y_true, y_pred, pos_label=GOOD, zero_division=0),
         "roc_auc": roc_auc_score(y_true, y_prob),
+        "mse": mean_squared_error(y_true, y_pred),
+        "mae": mean_absolute_error(y_true, y_pred),
         "bad_as_bad": cm[0, 0],
         "bad_as_good": cm[0, 1],
         "good_as_bad": cm[1, 0],

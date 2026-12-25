@@ -6,7 +6,8 @@ notebook, features, model, split, the scores below, and best (True for the noteb
 """
 import os
 
-from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score, precision_score, 
+import numpy as np
+from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score, log_loss, precision_score, 
                              recall_score, roc_auc_score, mean_squared_error, mean_absolute_error)
 
 from . import config
@@ -24,7 +25,13 @@ def good_scores(model, X):
 
 
 def scores(y_true, y_pred, y_prob):
-    """Scores of one model on one split. y_prob is the probability (or any score) of good."""
+    """Scores of one model on one split. y_prob is the probability (or any score) of good.
+
+    log_loss is the loss of the model on the probabilities. It is NaN for a model without them:
+    decision values (Linear SVM) go outside 0 to 1. mse and mae are taken on the 0 / 1 predictions,
+    so both equal 1 - accuracy.
+    """
+    is_prob = np.min(y_prob) >= 0 and np.max(y_prob) <= 1
     cm = confusion_matrix(y_true, y_pred, labels=[BAD, GOOD])
     return {
         "accuracy": accuracy_score(y_true, y_pred),
@@ -34,6 +41,7 @@ def scores(y_true, y_pred, y_prob):
         "f1_bad": f1_score(y_true, y_pred, pos_label=BAD, zero_division=0),
         "f1_good": f1_score(y_true, y_pred, pos_label=GOOD, zero_division=0),
         "roc_auc": roc_auc_score(y_true, y_prob),
+        "log_loss": log_loss(y_true, y_prob, labels=[BAD, GOOD]) if is_prob else np.nan,
         "mse": mean_squared_error(y_true, y_pred),
         "mae": mean_absolute_error(y_true, y_pred),
         "bad_as_bad": cm[0, 0],

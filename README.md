@@ -2,7 +2,7 @@
 
 End-to-end NLP pipeline that classifies COVID-19 tweets as good or bad: text cleaning, stop words, stemming and lemmatization, handcrafted features, TF-IDF, pretrained word embeddings (GloVe, FastText), Doc2Vec and fine-tuned Transformers, with a full model comparison.
 
-> Status: EDA, data preparation, handcrafted features (03) and Bag of Words / TF-IDF (04) are done. Best on test so far: Linear SVM on TF-IDF word + char, 0.850 macro F1 (03: 0.748). The tuned LightGBM of 04 is the best on validation (0.878 on Bag of Words) and still needs its test run. 05 to 07 are next.
+> Status: EDA, data preparation, handcrafted features (03), Bag of Words / TF-IDF (04) and word and document embeddings (05) are done. Best on test so far: Linear SVM on TF-IDF word + char, 0.850 macro F1 (03: 0.748, 05: 0.765). The tuned LightGBM of 04 is the best on validation (0.878 on Bag of Words) and still needs its test run. 06 and 07 are next.
 
 ## Dataset
 
@@ -81,7 +81,7 @@ The processed splits are saved to `data/processed/`:
 | 02 | [Data preparation](notebooks/02_data_preparation.ipynb) | labels, step-by-step text cleaning, duplicates, contractions, stop words, stemming vs lemmatization, stratified split, saved splits |
 | 03 | [Handcrafted features](notebooks/03_handcrafted_features.ipynb) | 25 counts on the raw tweet and the same counts on the clean text (length, symbols, capitals, links, mentions, hashtags, `?` and `!`, covid and Trump words, abusive words, negations, opinion words, short tweets under 10 words), analysis per class, then a majority baseline, Logistic Regression, Decision Tree, Random Forest, XGBoost and LightGBM on both, each tuned with Optuna on validation, then trained again on train + validation and scored on test |
 | 04 | [BoW and TF-IDF](notebooks/04_bow_tfidf.ipynb) | four representations of `text_lemma`, each alone: Bag of Words, TF-IDF word (1-2 grams), TF-IDF char (2-5 grams) and TF-IDF word + char, each with a majority baseline, Naive Bayes, Logistic Regression, Ridge Classifier, Linear SVM and LightGBM, tuned with Optuna on validation, trained again on train + validation, scored on test and compared with 03 |
-| 05 | [Word and document embeddings](notebooks/05_word_embeddings.ipynb) | pretrained GloVe and FastText (tweet vector = mean of word vectors) and Doc2Vec trained on the training tweets, all + classic ML |
+| 05 | [Word and document embeddings](notebooks/05_word_embeddings.ipynb) | pretrained GloVe and FastText (tweet vector = mean, std, median and max of its word vectors) and Doc2Vec trained on the training tweets (PV-DBOW and PV-DM), each with Logistic Regression, Linear SVM and LightGBM tuned with Optuna on validation, the best one trained again on train + validation, scored on test and compared with 03 and 04 |
 | 06 | [Transformers](notebooks/06_transformers.ipynb) | fine-tuning pretrained Transformer models (model choice open) |
 | 07 | [Results comparison](notebooks/07_results_comparison.ipynb) | one table and plots for every model on the same test set |
 
@@ -108,7 +108,7 @@ Every model notebook scores its models on the same validation and test splits wi
 │   ├── features.py            handcrafted features (counts, abusive words, negations, opinion words)
 │   ├── evaluation.py          scores of a model and the metrics file of each notebook
 │   ├── tuning.py              hyperparameter tuning with Optuna on the validation split
-│   ├── embeddings.py          words of a tweet rewritten in the form GloVe or FastText has
+│   ├── embeddings.py          words of a tweet rewritten in the form GloVe or FastText has, tweet vectors, Doc2Vec training log
 │   └── plots.py               charts used in the notebooks
 ├── models/                    saved models (not committed)
 └── results/

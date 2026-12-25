@@ -1,7 +1,10 @@
-"""Pretrained word vectors: rewrite the words of a tweet in the form an embedding knows, then one vector per tweet."""
+"""Pretrained word vectors: rewrite the words of a tweet in the form an embedding knows, then one vector per tweet.
+Also the training log of Doc2Vec."""
 import re
+import time
 
 import numpy as np
+from gensim.models.callbacks import CallbackAny2Vec
 
 # A number as one word: 2, 2020, 100,000, 3.5
 NUMBER_RE = re.compile(r"\d[\d,.]*")
@@ -86,3 +89,20 @@ def pool(texts, vectors, normalize=False):
             for stat, function in STATS.items():
                 pooled[stat][i] = function(matrix, axis=0)
     return pooled
+
+
+class EpochLogger(CallbackAny2Vec):
+    """Training log of a gensim model (Doc2Vec): the epoch and the time since the start, every `every` epochs."""
+
+    def __init__(self, every=10):
+        self.every = every
+        self.epoch = 0
+        self.start = None
+
+    def on_train_begin(self, model):
+        self.start = time.time()
+
+    def on_epoch_end(self, model):
+        self.epoch += 1
+        if self.epoch % self.every == 0 or self.epoch == model.epochs:
+            print(f"    epoch {self.epoch:3d}/{model.epochs} | {time.time() - self.start:6.1f}s")

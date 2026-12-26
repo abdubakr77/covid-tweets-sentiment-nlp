@@ -12,7 +12,8 @@ COLORS = {"bad": "#ec4647", "good": "#257de0"}
 # Feature sets compared in the model notebooks (not red or blue, those mean bad and good)
 SET_COLORS = {"raw": "#f2a600", "clean": "#00b894",
               "BoW": "#f2a600", "TF-IDF word": "#00b894", "TF-IDF char": "#6a4ce2", "TF-IDF word + char": "#ee7fac",
-              "GloVe": "#f2a600", "FastText": "#6a4ce2"}
+              "GloVe": "#f2a600", "FastText": "#6a4ce2",
+              "MiniLM": "#f2a600", "Qwen3": "#6a4ce2"}
 INK = "#191919"
 INK_SECONDARY = "#666666"
 GRID = "#e7e7e7"

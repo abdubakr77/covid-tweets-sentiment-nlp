@@ -270,7 +270,7 @@ def model_scores(table, title="", xlabel="", name=None):
             ax.text(v, yy, f" {v:.3f}", va="center", fontsize=8, color=INK_SECONDARY)
     ax.set_yticks(range(len(table)), table.index)
     _style(ax)
-    ax.set_xlim(0, table.max().max() * 1.15)
+    ax.set_xlim(0, table.max().max() * 1.3)
     ax.tick_params(axis="y", labelcolor=INK)
     ax.set_xlabel(xlabel, color=INK_SECONDARY)
     ax.set_title(title, loc="left", color=INK, fontsize=12)

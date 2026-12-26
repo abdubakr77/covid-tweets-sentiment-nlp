@@ -14,5 +14,6 @@ geonamescache
 gensim
 torch
 transformers
+sentence-transformers
 datasets
 accelerate

@@ -2,7 +2,7 @@
 
 End-to-end NLP pipeline that classifies COVID-19 tweets as good or bad: text cleaning, stop words, stemming and lemmatization, handcrafted features, TF-IDF, pretrained word embeddings (GloVe, FastText), Doc2Vec and fine-tuned Transformers, with a full model comparison.
 
-> Status: EDA, data preparation, handcrafted features (03), Bag of Words / TF-IDF (04) and word and document embeddings (05) are done. Best on test so far: Linear SVM on TF-IDF word + char, 0.850 macro F1 (03: 0.748, 05: 0.765). The tuned LightGBM of 04 is the best on validation (0.878 on Bag of Words) and still needs its test run. 06 and 07 are next.
+> Status: EDA, data preparation, handcrafted features (03), Bag of Words / TF-IDF (04) and word and document embeddings (05) are done, and the Transformers (06) are trained and compared on validation. Best on validation: fine-tuned Qwen3-Embedding-0.6B, 0.928 macro F1 (fine-tuned MiniLM 0.913, LightGBM on Bag of Words 0.878). Best on test so far: Linear SVM on TF-IDF word + char, 0.850 macro F1 (03: 0.748, 05: 0.765). The fine-tuned Transformers and the tuned LightGBM of 04 still need their test run. 07 is next.
 
 ## Dataset
 
@@ -82,7 +82,7 @@ The processed splits are saved to `data/processed/`:
 | 03 | [Handcrafted features](notebooks/03_handcrafted_features.ipynb) | 25 counts on the raw tweet and the same counts on the clean text (length, symbols, capitals, links, mentions, hashtags, `?` and `!`, covid and Trump words, abusive words, negations, opinion words, short tweets under 10 words), analysis per class, then a majority baseline, Logistic Regression, Decision Tree, Random Forest, XGBoost and LightGBM on both, each tuned with Optuna on validation, then trained again on train + validation and scored on test |
 | 04 | [BoW and TF-IDF](notebooks/04_bow_tfidf.ipynb) | four representations of `text_lemma`, each alone: Bag of Words, TF-IDF word (1-2 grams), TF-IDF char (2-5 grams) and TF-IDF word + char, each with a majority baseline, Naive Bayes, Logistic Regression, Ridge Classifier, Linear SVM and LightGBM, tuned with Optuna on validation, trained again on train + validation, scored on test and compared with 03 |
 | 05 | [Word and document embeddings](notebooks/05_word_embeddings.ipynb) | pretrained GloVe and FastText (tweet vector = mean, std, median and max of its word vectors) and Doc2Vec trained on the training tweets (PV-DBOW and PV-DM), each with Logistic Regression, Linear SVM and LightGBM tuned with Optuna on validation, the best one trained again on train + validation, scored on test and compared with 03 and 04 |
-| 06 | [Transformers](notebooks/06_transformers.ipynb) | fine-tuning pretrained Transformer models (model choice open) |
+| 06 | [Transformers](notebooks/06_transformers.ipynb) | all-MiniLM-L6-v2 and Qwen3-Embedding-0.6B: tokens per tweet, their fixed tweet vectors with Logistic Regression, Linear SVM and LightGBM tuned with Optuna, then both fine-tuned on the labels (mixed precision, best epoch by validation macro F1), compared with 03, 04 and 05 on validation |
 | 07 | [Results comparison](notebooks/07_results_comparison.ipynb) | one table and plots for every model on the same test set |
 
 Every model notebook scores its models on the same validation and test splits with the same metrics (accuracy, macro precision, recall and F1, F1 per class, ROC AUC, confusion matrix counts) and saves them to `results/metrics/<notebook>.csv`. The best model of each notebook is chosen on validation and marked in the file, and 07 compares those.
@@ -125,7 +125,7 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
-Put `Corona_NLP_train.csv` and `Corona_NLP_test.csv` from Kaggle in `data/raw/`. Notebook 02 downloads the nltk data it needs (stop words, WordNet, part-of-speech tagger), and 03 downloads the opinion lexicon. Models are trained on Kaggle.
+Put `Corona_NLP_train.csv` and `Corona_NLP_test.csv` from Kaggle in `data/raw/`. Notebook 02 downloads the nltk data it needs (stop words, WordNet, part-of-speech tagger), and 03 downloads the opinion lexicon. Models are trained on Kaggle, the fine-tuning of 06 on Colab.
 
 ## Author
 

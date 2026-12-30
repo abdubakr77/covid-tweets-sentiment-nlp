@@ -2,8 +2,10 @@
 import torch
 from sentence_transformers import SentenceTransformer
 from torch import nn
+from torch.utils.data import DataLoader
 
 DEVICE = "cuda" if torch.cuda.is_available() else "cpu"
+TEXT = "clean_text"
 
 
 class TweetClassifier(nn.Module):
@@ -20,3 +22,13 @@ class TweetClassifier(nn.Module):
         tokens = self.encoder[0](tokens)                       # one vector per token
         tweet = self.encoder[1](tokens)["sentence_embedding"]  # pooling: one vector per tweet
         return self.head(self.dropout(tweet)).squeeze(-1)
+
+
+def make_loader(encoder, df, batch_size, shuffle=False):
+    """Batches of (tokens, labels). A batch is tokenized when it is needed and padded to its own longest tweet."""
+    def collate(rows):
+        texts, labels = zip(*rows)
+        tokens = dict(encoder.preprocess(list(texts)))  # a plain dict, DataParallel cannot split the tokenizer's own type
+        return tokens, torch.tensor(labels, dtype=torch.float32)
+
+    return DataLoader(list(zip(df[TEXT], df["label_id"])), batch_size=batch_size, shuffle=shuffle, collate_fn=collate)

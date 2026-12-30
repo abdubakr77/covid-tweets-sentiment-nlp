@@ -13,7 +13,9 @@ COLORS = {"bad": "#ec4647", "good": "#257de0"}
 SET_COLORS = {"raw": "#f2a600", "clean": "#00b894",
               "BoW": "#f2a600", "TF-IDF word": "#00b894", "TF-IDF char": "#6a4ce2", "TF-IDF word + char": "#ee7fac",
               "GloVe": "#f2a600", "FastText": "#6a4ce2",
-              "MiniLM": "#f2a600", "Qwen3": "#6a4ce2"}
+              "MiniLM": "#f2a600", "Qwen3": "#6a4ce2",
+              "validation": "#c2c2c2", "test": "#6a4ce2",
+              "Handcrafted counts": "#f2a600", "Words and n-grams": "#00b894", "Embeddings": "#ee7fac", "Transformers": "#6a4ce2"}
 INK = "#191919"
 INK_SECONDARY = "#666666"
 GRID = "#e7e7e7"
@@ -271,6 +273,37 @@ def model_scores(table, title="", xlabel="", name=None):
     ax.set_yticks(range(len(table)), table.index)
     _style(ax)
     ax.set_xlim(0, table.max().max() * 1.3)
+    ax.tick_params(axis="y", labelcolor=INK)
+    ax.set_xlabel(xlabel, color=INK_SECONDARY)
+    ax.set_title(title, loc="left", color=INK, fontsize=12)
+    ax.legend(loc="lower right", frameon=False, labelcolor=INK_SECONDARY)
+    plt.tight_layout()
+    _save(fig, name)
+    plt.show()
+
+
+def score_ranking(scores, groups, baseline=None, title="", xlabel="", name=None):
+    """Horizontal bars, the highest score on top, one color per group.
+
+    scores: Series label -> score. groups: Series label -> group name. baseline: score of a model that
+    learns nothing, drawn as a dashed line.
+    """
+    scores = scores.sort_values()
+
+    fig, ax = plt.subplots(figsize=(9, 0.36 * len(scores) + 1.6))
+    for group in groups.drop_duplicates():
+        rows = [k for k, label in enumerate(scores.index) if groups[label] == group]
+        ax.barh(rows, scores.iloc[rows], height=0.7, color=SET_COLORS.get(group, INK_SECONDARY), label=group)
+    for k, v in enumerate(scores):
+        ax.text(v, k, f" {v:.3f}", va="center", fontsize=9, color=INK_SECONDARY)
+    ax.set_yticks(range(len(scores)), scores.index)
+    _style(ax)
+    if baseline is not None:
+        ax.axvline(baseline, color=INK, linewidth=1, linestyle="--")
+        ax.text(baseline, len(scores) - 0.35, f" majority class {baseline:.3f}", ha="left", va="bottom", fontsize=8.5, color=INK_SECONDARY)
+    ax.set_xticks([0, 0.2, 0.4, 0.6, 0.8, 1])
+    ax.set_xlim(0, scores.max() * 1.4)
+    ax.set_ylim(-0.6, len(scores) + 0.1)
     ax.tick_params(axis="y", labelcolor=INK)
     ax.set_xlabel(xlabel, color=INK_SECONDARY)
     ax.set_title(title, loc="left", color=INK, fontsize=12)

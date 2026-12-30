@@ -1,6 +1,7 @@
 """Fine-tuning of a pretrained Transformer on good / bad: the model, the batches, the training and the prediction."""
 import torch
 from sentence_transformers import SentenceTransformer
+from sentence_transformers.util import batch_to_device
 from torch import nn
 from torch.utils.data import DataLoader
 
@@ -32,3 +33,12 @@ def make_loader(encoder, df, batch_size, shuffle=False):
         return tokens, torch.tensor(labels, dtype=torch.float32)
 
     return DataLoader(list(zip(df[TEXT], df["label_id"])), batch_size=batch_size, shuffle=shuffle, collate_fn=collate)
+
+
+@torch.no_grad()
+def predict(model, loader):
+    """Probability of good for every tweet of the loader."""
+    model.eval()
+    with torch.autocast(DEVICE, dtype=torch.float16):
+        outputs = [model(batch_to_device(tokens, DEVICE)) for tokens, _ in loader]
+    return torch.sigmoid(torch.cat(outputs).float()).cpu().numpy()

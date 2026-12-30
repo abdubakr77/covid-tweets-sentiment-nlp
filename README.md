@@ -101,7 +101,7 @@ The processed splits are saved to `data/processed/`:
 | 04 | [BoW and TF-IDF](notebooks/04_bow_tfidf.ipynb) | four representations of `text_lemma`, each alone: Bag of Words, TF-IDF word (1-2 grams), TF-IDF char (2-5 grams) and TF-IDF word + char, each with a majority baseline, Naive Bayes, Logistic Regression, Ridge Classifier, Linear SVM and LightGBM, tuned with Optuna on validation, trained again on train + validation, scored on test and compared with 03 |
 | 05 | [Word and document embeddings](notebooks/05_word_embeddings.ipynb) | pretrained GloVe and FastText (tweet vector = mean, std, median and max of its word vectors) and Doc2Vec trained on the training tweets (PV-DBOW and PV-DM), each with Logistic Regression, Linear SVM and LightGBM tuned with Optuna on validation, the best one trained again on train + validation, scored on test and compared with 03 and 04 |
 | 06 | [Transformers](notebooks/06_transformers.ipynb) | all-MiniLM-L6-v2 and Qwen3-Embedding-0.6B: tokens per tweet, their fixed tweet vectors with Logistic Regression, Linear SVM and LightGBM tuned with Optuna, then both fine-tuned on the labels (mixed precision, best epoch by validation macro F1), trained again on train + validation, scored on test and compared with 03, 04 and 05 |
-| 07 | [Results comparison](notebooks/07_results_comparison.ipynb) | one table and plots for every model on the same test set |
+| 07 | [Results comparison](notebooks/07_results_comparison.ipynb) | the best model of each feature set, the features against the classifier, validation against test, the mistakes on test, conclusions and limits. Nothing is trained, it reads `results/metrics/` |
 
 Every model notebook scores its models on the same validation and test splits with the same metrics (accuracy, macro precision, recall and F1, F1 per class, ROC AUC, confusion matrix counts) and saves them to `results/metrics/<notebook>.csv`. The best model of each notebook is chosen on validation and marked in the file, and 07 compares those.
 
@@ -124,7 +124,7 @@ Every model notebook scores its models on the same validation and test splits wi
 │   ├── hashtags.py            hashtag splitting with wordsegment
 │   ├── locations.py           free-text location to country with geonamescache
 │   ├── features.py            handcrafted features (counts, abusive words, negations, opinion words)
-│   ├── evaluation.py          scores of a model and the metrics file of each notebook
+│   ├── evaluation.py          scores of a model, the metrics file of each notebook
 │   ├── tuning.py              hyperparameter tuning with Optuna on the validation split
 │   ├── embeddings.py          words of a tweet rewritten in the form GloVe or FastText has, tweet vectors, Doc2Vec training log
 │   ├── fine_tuning.py         fine-tuning of a Transformer: model, batches, training, prediction
@@ -144,7 +144,9 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
-Put `Corona_NLP_train.csv` and `Corona_NLP_test.csv` from Kaggle in `data/raw/`. Notebook 02 downloads the nltk data it needs (stop words, WordNet, part-of-speech tagger), and 03 downloads the opinion lexicon. Models are trained on Kaggle, the fine-tuning of 06 on Colab.
+Put `Corona_NLP_train.csv` and `Corona_NLP_test.csv` from Kaggle in `data/raw/`. Notebook 02 downloads the nltk data it needs (stop words, WordNet, part-of-speech tagger), and 03 downloads the opinion lexicon. 05 needs the pretrained GloVe and FastText vectors in `models/` (section 3 of the notebook says which ones).
+
+Run the notebooks in order, 01 to 07: 02 writes the splits that 03 to 06 read. 07 only needs the files in `results/metrics/`, so it runs right after cloning. 06 needs a GPU: its fixed vectors were run on Kaggle (T4) and its fine-tuning on Colab (L4, 22 GB of memory).
 
 ## Author
 

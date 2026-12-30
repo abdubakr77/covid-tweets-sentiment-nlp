@@ -2,7 +2,25 @@
 
 End-to-end NLP pipeline that classifies COVID-19 tweets as good or bad: text cleaning, stop words, stemming and lemmatization, handcrafted features, TF-IDF, pretrained word embeddings (GloVe, FastText), Doc2Vec and fine-tuned Transformers, with a full model comparison.
 
-> Status: EDA, data preparation, handcrafted features (03), Bag of Words / TF-IDF (04), word and document embeddings (05) and Transformers (06) are done. Best model: fine-tuned Qwen3-Embedding-0.6B, 0.908 macro F1 on test and 0.928 on validation. On test the fine-tuned MiniLM has 0.899, Linear SVM on TF-IDF word + char 0.850 (04), LightGBM on GloVe 0.765 (05) and on the handcrafted features 0.748 (03). The tuned LightGBM of 04 has a validation score only. 07 is next.
+## Results
+
+| Model | Notebook | Macro F1 (validation) | Macro F1 (test) | Accuracy (test) |
+|---|---|---|---|---|
+| **Qwen3-Embedding-0.6B, fine-tuned** | 06 | **0.928** | **0.908** | **0.908** |
+| all-MiniLM-L6-v2, fine-tuned | 06 | 0.913 | 0.899 | 0.899 |
+| Linear SVM on TF-IDF word + char | 04 | 0.865 | 0.850 | 0.850 |
+| LightGBM on GloVe | 05 | 0.804 | 0.765 | 0.765 |
+| LightGBM on 25 handcrafted counts | 03 | 0.769 | 0.748 | 0.748 |
+
+The models were chosen on validation, trained again on train + validation, and scored once on the 3,179 test tweets. In 04 a tuned LightGBM is higher on validation (0.878) but has no test score, so the Linear SVM stands for that notebook.
+
+![Best model of each feature set](results/figures/results_feature_sets.png)
+
+- **The features matter more than the classifier**: Logistic Regression, Linear SVM and LightGBM are at most 0.029 apart on the same features, while the feature sets go from 0.743 to 0.878 with LightGBM alone.
+- **A pretrained Transformer has to be trained on the labels**: with fixed vectors both are below GloVe, and fine-tuning adds 0.14 to each.
+- **MiniLM is the cheap choice**: 26 times smaller than Qwen3 and 0.9 points behind on test. Without a GPU, TF-IDF with a Linear SVM still gives 0.850.
+
+The full comparison and its limits are in [notebook 07](notebooks/07_results_comparison.ipynb).
 
 ## Dataset
 

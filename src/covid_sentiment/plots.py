@@ -309,6 +309,30 @@ def confusion_matrix(y_true, y_pred, title="", name=None):
     plt.show()
 
 
+def training_history(history, name=None):
+    """Loss (left) and scores (right) of a fine-tuning run, epoch by epoch, on train and validation."""
+    fig, axes = plt.subplots(1, 2, figsize=(14, 5))
+
+    axes[0].plot(history["epoch"], history["train_loss"], label="Train Loss", marker="o")
+    axes[0].plot(history["epoch"], history["val_loss"], label="Val Loss", marker="o")
+    axes[0].set_title("Training & Validation Loss")
+    axes[0].set_ylabel("Loss")
+
+    axes[1].plot(history["epoch"], history["val_accuracy"], label="Val Accuracy", marker="o")
+    axes[1].plot(history["epoch"], history["val_f1_macro"], label="Val Macro F1", marker="o")
+    axes[1].plot(history["epoch"], history["val_roc_auc"], label="Val ROC AUC", marker="o")
+    axes[1].plot(history["epoch"], history["train_accuracy"], label="Train Accuracy", marker="o")
+    axes[1].set_title("Training & Validation Metrics")
+    axes[1].set_ylabel("Score")
+
+    for ax in axes:
+        ax.set_xlabel("Epoch")
+        ax.legend()
+        ax.grid(True, linestyle="--", alpha=0.6)
+    _save(fig, name)
+    plt.show()
+
+
 def term_weights(weights, top_n=20, title="", name=None):
     """Two panels: the top_n terms that push a linear model most to bad, and most to good.
 

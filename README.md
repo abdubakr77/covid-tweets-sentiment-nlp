@@ -47,7 +47,7 @@ The CSV files are read with `encoding="latin-1"`.
 
 ## What the EDA found
 
-- **The test file is earlier in time** than the training file, and more negative (51% bad against 46%). Tweets get less negative over the weeks, so the test set measures how a model does on other days.
+- **The test file is earlier in time** than the training file, and more negative (51% bad against 46%). In the training file the first week is the most negative (49% bad, then 43% to 46%), so the test set measures how a model does on other days.
 - **There are no emojis.** They were lost when the file was saved and each one became a `?` (21% of tweets have one), so a `?` is not a reliable question mark.
 - **18% of tweets have broken characters**: the text was saved as UTF-8 twice, so `Â\x92` stands for an apostrophe, `Ã©` for `é`.
 - **6.9% of tweets lost an apostrophe** (`don t`, `I m`, `it s`), a few write words letter by letter (`M O N D A Y`) or stretch them (`sooo`).
@@ -87,7 +87,7 @@ The processed splits are saved to `data/processed/`:
 |---|---|---|
 | `OriginalTweet` | raw tweet | handcrafted features (raw) |
 | `clean_text` | cleaned, contractions in full, every word kept | Transformers, word embeddings, handcrafted features (clean) |
-| `text_no_stop` | `clean_text` without stop words | experiments |
+| `text_no_stop` | `clean_text` without stop words | the stemming and lemmatization comparison of 02, no model |
 | `text_lemma` | `clean_text` lemmatized, without stop words | Bag of Words, TF-IDF |
 | `TweetAt`, `label`, `label_id` | date, `good` / `bad`, 0 = bad and 1 = good | |
 
@@ -98,12 +98,12 @@ The processed splits are saved to `data/processed/`:
 | 01 | [EDA](notebooks/01_eda.ipynb) | labels, tweet length, text patterns (URLs, mentions, hashtags, broken text, `?` and `!`, symbols, digits, letter case, other languages, words written letter by letter, lost apostrophes, stretched words), duplicates, frequent words, dates, locations, key findings |
 | 02 | [Data preparation](notebooks/02_data_preparation.ipynb) | labels, step-by-step text cleaning, duplicates, contractions, stop words, stemming vs lemmatization, stratified split, saved splits |
 | 03 | [Handcrafted features](notebooks/03_handcrafted_features.ipynb) | 25 counts on the raw tweet and the same counts on the clean text (length, symbols, capitals, links, mentions, hashtags, `?` and `!`, covid and Trump words, abusive words, negations, opinion words, short tweets under 10 words), analysis per class, then a majority baseline, Logistic Regression, Decision Tree, Random Forest, XGBoost and LightGBM on both, each tuned with Optuna on validation, then trained again on train + validation and scored on test |
-| 04 | [BoW and TF-IDF](notebooks/04_bow_tfidf.ipynb) | four representations of `text_lemma`, each alone: Bag of Words, TF-IDF word (1-2 grams), TF-IDF char (2-5 grams) and TF-IDF word + char, each with a majority baseline, Naive Bayes, Logistic Regression, Ridge Classifier, Linear SVM and LightGBM, tuned with Optuna on validation, trained again on train + validation, scored on test and compared with 03 |
+| 04 | [BoW and TF-IDF](notebooks/04_bow_tfidf.ipynb) | four representations of `text_lemma`, each alone: Bag of Words, TF-IDF word (1-2 grams), TF-IDF char (2-5 grams) and TF-IDF word + char, each with a majority baseline, Naive Bayes, Logistic Regression, Ridge Classifier, Linear SVM and LightGBM, tuned with Optuna on validation, trained again on train + validation, scored on test (all except LightGBM) and compared with 03 |
 | 05 | [Word and document embeddings](notebooks/05_word_embeddings.ipynb) | pretrained GloVe and FastText (tweet vector = mean, std, median and max of its word vectors) and Doc2Vec trained on the training tweets (PV-DBOW and PV-DM), each with Logistic Regression, Linear SVM and LightGBM tuned with Optuna on validation, the best one trained again on train + validation, scored on test and compared with 03 and 04 |
 | 06 | [Transformers](notebooks/06_transformers.ipynb) | all-MiniLM-L6-v2 and Qwen3-Embedding-0.6B: tokens per tweet, their fixed tweet vectors with Logistic Regression, Linear SVM and LightGBM tuned with Optuna, then both fine-tuned on the labels (mixed precision, best epoch by validation macro F1), trained again on train + validation, scored on test and compared with 03, 04 and 05 |
 | 07 | [Results comparison](notebooks/07_results_comparison.ipynb) | the best model of each feature set, the features against the classifier, validation against test, the mistakes on test, conclusions and limits. Nothing is trained, it reads `results/metrics/` |
 
-Every model notebook scores its models on the same validation and test splits with the same metrics (accuracy, macro precision, recall and F1, F1 per class, ROC AUC, confusion matrix counts) and saves them to `results/metrics/<notebook>.csv`. The best model of each notebook is chosen on validation and marked in the file, and 07 compares those.
+Every model notebook scores its models on the same validation and test splits with the same metrics (accuracy, macro precision, recall and F1, F1 per class, ROC AUC, confusion matrix counts) and saves them to `results/metrics/<notebook>.csv`. The best model of each notebook is chosen on validation and marked in the file (in 04 the best one that has a test score), and 07 compares those.
 
 ## Repository layout
 
@@ -146,7 +146,7 @@ pip install -e .
 
 Put `Corona_NLP_train.csv` and `Corona_NLP_test.csv` from Kaggle in `data/raw/`. Notebook 02 downloads the nltk data it needs (stop words, WordNet, part-of-speech tagger), and 03 downloads the opinion lexicon. 05 needs the pretrained GloVe and FastText vectors in `models/` (section 3 of the notebook says which ones).
 
-Run the notebooks in order, 01 to 07: 02 writes the splits that 03 to 06 read. 07 only needs the files in `results/metrics/`, so it runs right after cloning. 06 needs a GPU: its fixed vectors were run on Kaggle (T4) and its fine-tuning on Colab (L4, 22 GB of memory).
+Run the notebooks in order, 01 to 07: 02 writes the splits that 03 to 06 read. 07 only needs the files in `results/metrics/`, so it runs right after the setup above. 06 needs a GPU: its fixed vectors were run on Kaggle (T4) and its fine-tuning on Colab (L4, 22 GB of memory).
 
 ## Author
 

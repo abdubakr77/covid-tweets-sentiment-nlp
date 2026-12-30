@@ -313,6 +313,35 @@ def score_ranking(scores, groups, baseline=None, title="", xlabel="", name=None)
     plt.show()
 
 
+def mistakes(table, title="", name=None):
+    """Stacked horizontal bars: wrong tweets of each model, the fewest on top.
+
+    table: one row per model with the columns bad_as_good (bad tweets called good) and good_as_bad.
+    """
+    table = table.loc[table[["bad_as_good", "good_as_bad"]].sum(axis=1).sort_values(ascending=False).index]
+    parts = {"bad_as_good": ("bad tweets called good", COLORS["bad"]), "good_as_bad": ("good tweets called bad", COLORS["good"])}
+
+    fig, ax = plt.subplots(figsize=(9, 0.5 * len(table) + 1.6))
+    left = pd.Series(0, index=table.index)
+    for column, (label, color) in parts.items():
+        ax.barh(range(len(table)), table[column], left=left, height=0.65, color=color, edgecolor="white", linewidth=2, label=label)
+        for k, v in enumerate(table[column]):
+            ax.text(left.iloc[k] + v / 2, k, f"{v:,.0f}", ha="center", va="center", fontsize=9, color="white")
+        left = left + table[column]
+    for k, v in enumerate(left):
+        ax.text(v, k, f" {v:,.0f}", va="center", fontsize=9, color=INK)
+    ax.set_yticks(range(len(table)), table.index)
+    _style(ax)
+    ax.set_xlim(0, left.max() * 1.1)
+    ax.tick_params(axis="y", labelcolor=INK)
+    ax.set_xlabel("wrong tweets", color=INK_SECONDARY)
+    ax.set_title(title, loc="left", color=INK, fontsize=12)
+    ax.legend(loc="upper right", frameon=False, labelcolor=INK_SECONDARY)
+    plt.tight_layout()
+    _save(fig, name)
+    plt.show()
+
+
 def feature_importance(importance, color=INK_SECONDARY, top_n=20, title="", name=None):
     """Horizontal bars: the top_n most important features of a model (importance: Series feature -> value)."""
     importance = importance.sort_values().tail(top_n)

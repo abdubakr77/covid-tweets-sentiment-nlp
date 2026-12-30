@@ -109,6 +109,7 @@ Every model notebook scores its models on the same validation and test splits wi
 │   ├── evaluation.py          scores of a model and the metrics file of each notebook
 │   ├── tuning.py              hyperparameter tuning with Optuna on the validation split
 │   ├── embeddings.py          words of a tweet rewritten in the form GloVe or FastText has, tweet vectors, Doc2Vec training log
+│   ├── fine_tuning.py         fine-tuning of a Transformer: model, batches, training, prediction
 │   └── plots.py               charts used in the notebooks
 ├── models/                    saved models (not committed)
 └── results/

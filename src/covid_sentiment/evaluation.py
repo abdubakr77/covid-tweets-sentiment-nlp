@@ -7,6 +7,7 @@ notebook, features, model, split, the scores below, and best (True for the noteb
 import os
 
 import numpy as np
+import pandas as pd
 from sklearn.metrics import (accuracy_score, confusion_matrix, f1_score, log_loss, precision_score, 
                              recall_score, roc_auc_score, mean_squared_error, mean_absolute_error)
 
@@ -57,3 +58,9 @@ def save_metrics(results, notebook):
     path = os.path.join(config.METRICS_DIR, f"{notebook}.csv")
     results.to_csv(path, index=False)
     return path
+
+
+def load_metrics():
+    """Metrics tables of all the notebooks in one table, in the order of the notebooks."""
+    files = sorted(name for name in os.listdir(config.METRICS_DIR) if name.endswith(".csv"))
+    return pd.concat([pd.read_csv(os.path.join(config.METRICS_DIR, name)) for name in files], ignore_index=True)

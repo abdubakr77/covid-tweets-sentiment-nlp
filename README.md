@@ -1,5 +1,7 @@
 # COVID-19 Tweets Sentiment Classification (NLP)
 
+![Panic or thanks? Macro F1 on test: handcrafted counts 0.748, GloVe 0.765, TF-IDF 0.850, fine-tuned MiniLM 0.899, fine-tuned Qwen3 0.908](assets/cover.png)
+
 End-to-end NLP pipeline that classifies COVID-19 tweets as good or bad: text cleaning, stop words, stemming and lemmatization, handcrafted features, TF-IDF, pretrained word embeddings (GloVe, FastText), Doc2Vec and fine-tuned Transformers, with a full model comparison.
 
 ## Results
@@ -113,6 +115,7 @@ Every model notebook scores its models on the same validation and test splits wi
 ├── LICENSE
 ├── requirements.txt
 ├── pyproject.toml             makes src/covid_sentiment installable (pip install -e .)
+├── assets/                    cover image of this page
 ├── data/
 │   ├── raw/                   original Kaggle CSV files (not committed)
 │   └── processed/             train, val and test splits from notebook 02 (not committed)
